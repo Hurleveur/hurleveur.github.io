@@ -1,0 +1,9 @@
+# Unlisted pages — published, but only reachable by their direct link.
+#
+# Same format as publish-exceptions.txt (one glob per line, relative to
+# content/, full-line # comments only). A match publishes like an exception
+# but is left out of static/assetIndex.json, so the explorer, the brain map,
+# folder pages and the asset drawer never list it, and an HTML page gets a
+# robots noindex tag. Not secret: this file and the gh-pages branch are public.
+
+borrowed-ai.html

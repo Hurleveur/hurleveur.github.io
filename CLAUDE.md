@@ -171,7 +171,7 @@ Turn off its view with `hidePropertiesView: true`, never the plugin.
 
 ## Publishing gates
 
-Markdown publishes on `publish: true` frontmatter. Everything else — pdf, html, canvas, excalidraw, images — needs a glob in `publish-exceptions.txt`, whose header explains the rest. Default is deny, in both paths.
+Markdown publishes on `publish: true` frontmatter. Everything else — pdf, html, canvas, excalidraw, images — needs a glob in `publish-exceptions.txt`, whose header explains the rest. Default is deny, in both paths. A glob in `publish-unlisted.txt` publishes the same way but only for whoever has the link: left out of `assetIndex.json` (explorer, map, folder pages, asset drawer) and noindexed; the file itself is public.
 
 `quartz/static/pages/` sits outside both gates: anything committed there ships verbatim and is public the moment it is pushed — the repo itself is public. Nothing from the vault goes there without Alexandre saying so; a vault HTML page publishes through `publish-exceptions.txt`, never by copying it under `static/`.
 

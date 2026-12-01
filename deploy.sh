@@ -47,7 +47,7 @@ compute_fingerprint() {
 }
 
 # 1. Snapshot publishable vault -> content/ (strips .obsidian/caches/dotfiles; carves Website/).
-#    Nothing here decides what publishes — ExplicitPublish (publish: true) + publish-exceptions.txt do.
+#    Nothing here decides what publishes — ExplicitPublish (publish: true) + publish-exceptions.txt + publish-unlisted.txt do.
 rsync -a --delete \
   --exclude '.*' \
   --include '/Website/' \
