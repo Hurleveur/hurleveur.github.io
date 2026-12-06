@@ -111,6 +111,17 @@ describe("check-links", () => {
     assert.deepStrictEqual(checkSite(root), ["/shared/thoughts/catalyst -> ../../great-people"])
   })
 
+  test("a YouTube mix embed is reported, a plain video is not", () => {
+    const html = [
+      '<iframe class="external-embed youtube" src="https://www.youtube.com/embed/wU0PYcCsL6o?list=RDwU0PYcCsL6o">',
+      '<iframe class="external-embed youtube" src="https://www.youtube.com/embed/wU0PYcCsL6o">',
+      '<iframe src="https://www.youtube.com/embed/videoseries?list=PLx">',
+    ].join("\n")
+    assert.deepStrictEqual(deadLinks(root, "a.html", html), [
+      "https://www.youtube.com/embed/wU0PYcCsL6o?list=RDwU0PYcCsL6o",
+    ])
+  })
+
   test("an internal link is checked whatever its attribute order", () => {
     const html = '<a class="internal" data-slug="x" href="../x">'
     assert.deepStrictEqual(deadLinks(root, "shared/a.html", html), ["../x"])

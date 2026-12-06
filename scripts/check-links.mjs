@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Lists every internal link in a built site that points at no page or file.
+// Lists every internal link in a built site that points at no page or file,
+// and every YouTube embed that cannot play.
 // A wikilink Quartz cannot resolve still renders as a normal-looking link
 // (crawl-links falls back to "/<name>"), so a dead one is only visible by
 // clicking it. deploy.sh runs this after the build and names what it finds.
@@ -37,6 +38,12 @@ export function deadLinks(root, rel, html) {
     const target = new URL(href.replaceAll("&amp;", "&"), base)
     if (target.origin !== base.origin) continue
     if (!exists(root, target.pathname)) dead.push(href)
+  }
+  // A YouTube auto-mix (list=RD…, what "share" copies from a radio) never embeds:
+  // the player shows "This video is unavailable". Drop the list from the note's URL.
+  for (const [tag] of html.matchAll(/<iframe\s[^>]*>/g)) {
+    const src = attr(tag, "src") ?? ""
+    if (/youtube\.com\/embed\/.*[?&]list=RD/.test(src)) dead.push(src)
   }
   return dead
 }

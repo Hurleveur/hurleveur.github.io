@@ -30,7 +30,7 @@ The vault is `~/Documents/private`. `content/` is an rsync copy that refreshes *
 - `deploy.sh` force-resets `gh-pages` to `origin/gh-pages` before building, so a local ref left behind by an aborted run can't make the push non-fast-forward.
 - `npm ci` needs `--allow-git=root`: npm 12 blocks git deps by default and `@quartz-community/{types,utils}` are `github:` specs. `root` allows only the two direct ones. The blocked `esbuild`/`@parcel/watcher` install scripts are fine to leave blocked — both resolve prebuilt binaries through optional deps.
 - Any note with invalid YAML frontmatter fails the whole Quartz build, `publish: false` or not — usually an unquoted `: ` in an AI-written `description:`. `scripts/drop-bad-frontmatter.mjs` removes such notes from `content/` before the build and `deploy.sh` raises a desktop notification naming them; the note stays off the site until its value is quoted in the vault.
-- After the build, `scripts/check-links.mjs` lists every internal link that leads to no page or file and the run raises a desktop notification naming them; it publishes anyway. Links to notes never written carry crawl-links' `broken` class (dimmed, not clickable) and are not reported.
+- After the build, `scripts/check-links.mjs` lists every internal link that leads to no page or file, and every YouTube embed of an auto-mix (`list=RD…`, never playable embedded), and the run raises a desktop notification naming them; it publishes anyway. Links to notes never written carry crawl-links' `broken` class (dimmed, not clickable) and are not reported.
 - Every run rewrites ~275 files even with zero content change (build nondeterminism), so a fat `deploy` commit means nothing on its own.
 
 ## Plugin forks live in local-plugins/
