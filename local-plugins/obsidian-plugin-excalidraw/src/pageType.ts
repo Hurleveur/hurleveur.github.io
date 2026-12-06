@@ -79,7 +79,8 @@ export const ExcalidrawPage: QuartzPageTypePlugin<ExcalidrawPageOptions> = (opts
         slug,
         title: baseName,
         data: {
-          frontmatter: { title: baseName, tags: ["excalidraw"] },
+          // LOCI PATCH: no fixed "excalidraw" tag; tag pages are built from notes only, so its link was dead
+          frontmatter: { title: baseName },
           excalidrawData: data,
           links: drawingLinks(data, published),
           excalidrawOptions: opts,

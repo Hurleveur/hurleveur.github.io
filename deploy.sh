@@ -89,6 +89,14 @@ fi
 #    assets that don't exist (404 CSS = broken styling). Keep them separate.
 npx quartz build -o "$BUILD"
 
+# 2a. Name every internal link that leads nowhere. A link crawl-links could not
+#     resolve looks like any other until clicked; this publishes anyway and tells.
+dead="$(node "$SITE/scripts/check-links.mjs" "$BUILD")"
+if [ -n "$dead" ]; then
+  printf 'WARNING: dead internal links (page -> href):\n%s\n' "$dead" >&2
+  notify-send "Loci: dead links on the site" "$dead" 2>/dev/null || true
+fi
+
 # 3. Publish public/ -> gh-pages branch via an isolated worktree.
 rm -rf "$WT"          # clear any leftover from a previous aborted run
 git worktree prune
