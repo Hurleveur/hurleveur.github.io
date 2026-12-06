@@ -30,13 +30,14 @@ The vault is `~/Documents/private`. `content/` is an rsync copy that refreshes *
 - `deploy.sh` force-resets `gh-pages` to `origin/gh-pages` before building, so a local ref left behind by an aborted run can't make the push non-fast-forward.
 - `npm ci` needs `--allow-git=root`: npm 12 blocks git deps by default and `@quartz-community/{types,utils}` are `github:` specs. `root` allows only the two direct ones. The blocked `esbuild`/`@parcel/watcher` install scripts are fine to leave blocked — both resolve prebuilt binaries through optional deps.
 - Any note with invalid YAML frontmatter fails the whole Quartz build, `publish: false` or not — usually an unquoted `: ` in an AI-written `description:`. `scripts/drop-bad-frontmatter.mjs` removes such notes from `content/` before the build and `deploy.sh` raises a desktop notification naming them; the note stays off the site until its value is quoted in the vault.
+- After the build, `scripts/check-links.mjs` lists every internal link that leads to no page or file and the run raises a desktop notification naming them; it publishes anyway. Links to notes never written carry crawl-links' `broken` class (dimmed, not clickable) and are not reported.
 - Every run rewrites ~275 files even with zero content change (build nondeterminism), so a fat `deploy` commit means nothing on its own.
 
 ## Plugin forks live in local-plugins/
 
 `.quartz/plugins/` holds clones of the community plugins. It is **gitignored and regenerated** by `prebuild` (`npm run install-plugins`), so edits there get wiped. To change a community plugin: copy it to `local-plugins/<name>/`, point `source:` at that path in `quartz.config.yaml` with a `# patched:` comment saying why, and mark every changed hunk with a `LOCI PATCH` comment so the diff against upstream stays findable.
 
-Seven forks so far: `content-index`, `canvas-page`, `obsidian-plugin-excalidraw`, `explorer`, `content-meta`, `darkmode`, `toc-rail`.
+Eight forks so far: `content-index`, `canvas-page`, `obsidian-plugin-excalidraw`, `explorer`, `content-meta`, `darkmode`, `toc-rail`, `crawl-links`.
 
 - `dist/` must be committed — the loader's entry is `dist/index.js`, not `src/`.
 - Delete the copied `.git` before `git add`, or the fork commits as an empty gitlink instead of its files.
@@ -180,6 +181,8 @@ Markdown publishes on `publish: true` frontmatter. Everything else — pdf, html
 ## Categories → folder membership
 
 A note's `categories:` frontmatter lists it inside any published folder of that name, wherever it physically lives — a book under `Alignment/` carrying `[[Library]]` appears in `/library` too, marked as a guest with its real origin. `quartz/plugins/emitters/categories.ts` emits `static/categoryIndex.json`; `vaultbrain.js` merges it into folder listing pages, the `explorer` fork into the sidebar trie. No category name is hardcoded: a category starts working the moment a published folder of that name exists.
+
+Body wikilinks resolve as Obsidian does through the `crawl-links` fork (`obsidianTarget.ts`, tested in `quartz/util/links.test.ts`): `[[Great People]]` reaches the folder note `Shared/Great People/Great People.md`, and a name several notes share goes to the one sharing the most folders with the linking note. Upstream `shortest` emitted a dead `/great-people` for both.
 
 Only the wikilink's **last segment** names the category. A folder note has to be linked by its full path (`[[Shared/Clippings/Clippings|Clippings]]`) because `markdownLinkResolution: shortest` can't resolve `[[Clippings]]` — `Folder/Folder.md` slugs to `folder/index`.
 

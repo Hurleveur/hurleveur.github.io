@@ -86,10 +86,11 @@ plugins:
   - source: github:quartz-community/table-of-contents
     enabled: true
     order: 50
-  - source: github:quartz-community/crawl-links
+  - source: ./local-plugins/crawl-links # patched: resolve [[Name]] to a folder note Name/Name.md, and a name several notes share to the nearest one, as Obsidian does
     enabled: true
     options:
       markdownLinkResolution: shortest
+      disableBrokenWikilinks: true # a link to a note never written is dimmed, not a live 404
     order: 60
   - source: github:quartz-community/description
     enabled: true

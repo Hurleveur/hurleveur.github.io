@@ -108,10 +108,8 @@ a {
     &.broken {
       color: var(--secondary);
       opacity: 0.5;
-      transition: opacity 0.2s ease;
-      &:hover {
-        opacity: 0.8;
-      }
+      // A note not written yet: nothing to open, nothing to preview.
+      pointer-events: none;
     }
 
     &:has(> img) {
