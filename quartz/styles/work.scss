@@ -875,6 +875,14 @@ body[data-slug="work/index"] .markdown-rendered > .work-showcase + p {
     background: rgba(226, 194, 125, 0.6);
   }
 
+  .gc-blurb {
+    margin-top: 0.7em;
+    font-family: var(--sans);
+    font-size: 0.6em;
+    line-height: 1.35;
+    color: rgba(240, 228, 208, 0.78);
+  }
+
   .gc-hook {
     margin-top: auto;
     font-family: var(--headerFont);
@@ -886,6 +894,7 @@ body[data-slug="work/index"] .markdown-rendered > .work-showcase + p {
 
   // too small to read on the card; the Guides page carries them
   .wcard & .gc-series,
+  .wcard & .gc-blurb,
   .wcard & .gc-hook {
     display: none;
   }
