@@ -2855,3 +2855,8 @@ $explorerFitsAt: math.div(32px + 19.2px + 5px + $readWidth + $sidePanelWidth + 1
     }
   }
 }
+
+/* the bee's wings are black lines on a transparent background: a light edge keeps them visible at night */
+[saved-theme="dark"] img[src*="bee-and-flower-logo"] {
+  filter: drop-shadow(1px 0 0 #e6e1d4) drop-shadow(-1px 0 0 #e6e1d4) drop-shadow(0 1px 0 #e6e1d4) drop-shadow(0 -1px 0 #e6e1d4);
+}
