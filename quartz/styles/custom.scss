@@ -2860,3 +2860,47 @@ $explorerFitsAt: math.div(32px + 19.2px + 5px + $readWidth + $sidePanelWidth + 1
 [saved-theme="dark"] img[src*="bee-and-flower-logo"] {
   filter: drop-shadow(1px 0 0 #e6e1d4) drop-shadow(-1px 0 0 #e6e1d4) drop-shadow(0 1px 0 #e6e1d4) drop-shadow(0 -1px 0 #e6e1d4);
 }
+
+/* Principles of living: each handwritten line of the notebook photo is a hotspot (positions in % of the image, written into the Alignment page by scripts/principles-hotspots.py); hover sweeps a highlighter across it and names the note it leads to */
+.principles-page {
+  position: relative;
+  /* the image paragraph alone gives the box its height; the hotspot paragraph lies over it, so % positions are % of the image */
+  & > p { margin: 0; }
+  & > p:has(.pl-line) { position: absolute; inset: 0; & br { display: none; } }
+  & img { display: block; width: 100%; border-radius: 4px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); transition: filter 0.3s; }
+  &:has(a.pl-line:hover, a.pl-line:focus-visible) img { filter: saturate(0.6) brightness(0.93); }
+  & .pl-line {
+    position: absolute; top: var(--t); left: var(--l); width: var(--w); height: 5%;
+    border-radius: 3px 10px 4px 12px / 12px 4px 10px 3px;
+    background: linear-gradient(100deg, rgba(255, 214, 10, 0.55), rgba(255, 186, 40, 0.5)) no-repeat left / 0% 100%;
+    mix-blend-mode: multiply; transition: background-size 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  & span.pl-line:hover { background-size: 100% 100%; background-image: linear-gradient(100deg, rgba(150, 190, 255, 0.35), rgba(150, 190, 255, 0.25)); }
+  & a.pl-line {
+    cursor: pointer; text-decoration: none;
+    &:hover, &:focus-visible { background-size: 100% 100%; outline: none; }
+  }
+  /* the labels are their own links, so a note preview opens only when one is hovered on purpose; the group sits flush against its line (an invisible margin bridges the gap) so the pointer can cross onto it, and lingers 0.2s before hiding */
+  & .pl-tags {
+    position: absolute; top: calc(var(--t) + 2.5%); left: calc(var(--l) + var(--w)); transform: translate(0.4rem, -50%);
+    display: flex; gap: 0.3rem; z-index: 3; white-space: nowrap;
+    opacity: 0; visibility: hidden; transition: opacity 0.2s 0.2s, visibility 0s 0.4s;
+    &::before { content: ""; position: absolute; inset: -0.5rem -0.4rem -0.5rem -0.9rem; }
+  }
+  & .pl-tags.pl-tags-below { top: calc(var(--t) + 5%); left: auto; right: calc(100% - var(--l) - var(--w)); transform: none; &::before { inset: -0.7rem -0.4rem -0.4rem; } }
+  & a.pl-line:hover + .pl-tags, & a.pl-line:focus-visible + .pl-tags, & .pl-tags:hover {
+    opacity: 1; visibility: visible; transition: opacity 0.2s, visibility 0s;
+  }
+  & a.pl-tag {
+    position: relative; padding: 0.15rem 0.65rem; border-radius: 999px;
+    font-size: 0.8rem; color: #fff; background: var(--secondary); text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    &:first-child { background: color-mix(in srgb, var(--secondary) 80%, #000); }
+    &:hover { background: var(--tertiary); }
+  }
+  & a.pl-line:has(+ .pl-tags:hover) { background-size: 100% 100%; }
+  &:has(.pl-tags:hover) img { filter: saturate(0.6) brightness(0.93); }
+  /* touch has no hover: linked lines carry a faint mark so they read as tappable */
+  @media (hover: none) { & a.pl-line { background-size: 100% 100%; opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { & .pl-line, & img, & .pl-tags { transition: none; } }
+}
