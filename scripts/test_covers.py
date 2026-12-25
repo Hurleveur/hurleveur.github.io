@@ -3,7 +3,7 @@
 import tempfile
 from pathlib import Path
 
-from covers import CREDIT, category_names, clean_scene, ledger, members, own_cover, plan, set_key, slug
+from covers import CREDIT, category_names, clean_scene, same_work, ledger, members, own_cover, plan, set_key, slug
 
 CASES = {
     # key present and empty (the TV template), a block list under it, a URL, absent
@@ -75,4 +75,14 @@ assert not own_cover({"cover": "https://x/y.jpg"}, "cover-a.webp")
 
 # a model reply with its reasoning, a label and quotes comes back as the scene alone
 assert clean_scene('<think>hm\nok</think>\nScene: "A loom of light\n stands."') == "A loom of light stands."
+assert clean_scene("<think>x</think>IDEA: habits compound\nSCENE: A tower of tiny gears rises.") == "A tower of tiny gears rises."
+assert clean_scene("**IDEA:** a fall\n**SCENE:** A marble arch crumbles.") == "A marble arch crumbles."
+
+# a search hit is kept only when it names the same work
+assert same_work("Models Attract Women Through Honesty", "Models")
+assert same_work("Circe", "Circe (novel)") and same_work("atomic habits", "Atomic Habits")
+assert same_work("PIEDS NUS SUR LA TERRE SACRÉE", "Pieds nus sur la terre sacrée")
+assert not same_work("Burn out militant", "The Emergence of Pakistan  444 pages")
+assert not same_work("Magium", "List of Cistercian abbeys in Ireland")
+assert clean_scene("IDEA: the gaze. SCENE: A giant screen glows.") == "A giant screen glows."
 print("ok")

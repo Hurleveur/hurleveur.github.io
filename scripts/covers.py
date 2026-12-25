@@ -21,7 +21,7 @@ note's `cover:` and `cover-by:` frontmatter, which the site renders
 the run's line in the vault's ledger, `Agent Log/log.md`.
 """
 
-import argparse, base64, datetime, fcntl, json, os, re, sys, urllib.request
+import argparse, base64, datetime, fcntl, json, os, re, sys, unicodedata, urllib.parse, urllib.request
 from io import BytesIO
 from pathlib import Path
 
@@ -74,9 +74,56 @@ def loaded_chat_model() -> str | None:
     return None
 
 
+def words(text: str) -> set[str]:
+    plain = unicodedata.normalize("NFKD", re.sub(r"\(.*?\)", "", text)).encode("ascii", "ignore").decode().lower()
+    return {w for w in re.findall(r"[a-z0-9]+", plain) if len(w) > 2}
+
+
+def same_work(asked: str, found: str) -> bool:
+    """A search hit names the note's work: one title's words hold the other's, or they share two."""
+    a, f = words(asked), words(found)
+    return bool(a and f) and (a <= f or f <= a or len(a & f) >= 2)
+
+
+def fetch(url: str) -> dict:
+    # a generic client name: the request carries a book title and nothing about its reader
+    req = urllib.request.Request(url, headers={"User-Agent": "loci-covers/1.0"})
+    return json.load(urllib.request.urlopen(req, timeout=20))
+
+
+def research(title: str) -> str:
+    """What the public record says the work is: Open Library's entry, then Wikipedia's summary.
+    Only the title leaves the machine; a hit naming another work is dropped."""
+    q = urllib.parse.quote
+    found, author = [], ""
+    try:
+        docs = fetch(f"https://openlibrary.org/search.json?q={q(title)}&limit=1&fields=key,title,author_name,subject")["docs"]
+        if docs and same_work(title, docs[0]["title"]):
+            d = docs[0]
+            author = (d.get("author_name") or [""])[0]
+            work = fetch(f"https://openlibrary.org{d['key']}.json").get("description") or ""
+            work = work.get("value", "") if isinstance(work, dict) else work
+            subjects = ", ".join((d.get("subject") or [])[:8])
+            found.append(f"{d['title']} by {author}." + (f" Subjects: {subjects}." if subjects else "") + f" {work[:1200]}".rstrip())
+    except (OSError, ValueError, KeyError) as e:
+        print(f"open library, {title}: {e}", file=sys.stderr)
+    for lang, word in (("en", "book"), ("fr", "livre")):
+        try:
+            hits = fetch(f"https://{lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=1"
+                         f"&srsearch={q(f'{title} {author or word}')}")["query"]["search"]
+            if hits and (same_work(title, hits[0]["title"]) or (author and words(author) == words(hits[0]["title"]))):
+                page = q(hits[0]["title"].replace(" ", "_"))
+                found.append(f"Wikipedia: {fetch(f'https://{lang}.wikipedia.org/api/rest_v1/page/summary/{page}').get('extract', '')[:1500]}")
+                break
+        except (OSError, ValueError, KeyError) as e:
+            print(f"wikipedia {lang}, {title}: {e}", file=sys.stderr)
+    return "\n".join(found)
+
+
 def clean_scene(reply: str) -> str:
-    """The model's reply cut to the scene: no reasoning block, quotes or label."""
+    """The model's reply cut to the scene: no reasoning block, idea line, quotes or label."""
     s = re.sub(r"<think>.*?</think>", "", reply, flags=re.S).strip()
+    s = re.split(r"(?i)\bscene\s*\**\s*:\s*\**", s)[-1]
     s = re.sub(r"^(scene|prompt)\s*:\s*", "", s, flags=re.I).strip().strip('"“”').strip()
     return " ".join(s.split())
 
@@ -92,16 +139,19 @@ EXAMPLES = (
 )
 
 
-def write_scene(model: str, title: str, body: str) -> str:
+def write_scene(model: str, title: str, body: str, about: str) -> str:
     ask = (
-        "You write one scene for an image model that draws a cover picture for a note in a personal library. "
-        f"Every picture shares this setting: {STYLE}\n\nThe hall is only the stage. The picture is about one "
-        "striking, specific image from the work, large in the frame, in its own vivid colour and light. No "
-        "person unless the work is about one, and never a lone figure standing in the middle. Vary the camera: "
-        f"low, close, from above, from the gallery. Examples:\n{EXAMPLES}\n\n"
-        f'Write the scene for the note titled "{title}". Its opening:\n{body[:2000]}\n\n'
-        "One or two sentences, about 40 words. Never the work's real cover, no writing of any kind, no faces. "
-        "Reply with the scene only."
+        "You write one scene for an image model that draws a cover picture for a book (or other work) in a "
+        f"personal library. Every picture shares this setting: {STYLE}\n\nThe hall is only the stage. The "
+        "picture shows the whole work in one image: its central image or idea, large in the frame, in its own "
+        "vivid colour and light, so someone who knows the work recognises it. No person unless the work is "
+        "about one, and never a lone figure standing in the middle. Vary the camera: low, close, from above, "
+        f"from the gallery. Examples:\n{EXAMPLES}\n\n"
+        f'The work: "{title}".\nWhat the public record says about it (it may be wrong or about something '
+        f"else; ignore what does not fit the notes):\n{about or '(nothing found)'}\n\n"
+        f"The owner's own notes on it, which weigh most:\n{body[:3000]}\n\n"
+        "Reply in two lines. IDEA: the work's central image or idea, in a few words. SCENE: the scene, one or "
+        "two sentences, about 40 words. Never the work's real cover, no writing of any kind, no faces."
     )
     reply = post(
         door().split("/v1/")[0] + "/v1/chat/completions",
@@ -266,7 +316,7 @@ def main() -> None:
         if (note.stem not in spec["notes"] or note.stem in rescene) and model:
             body = split_note(note.read_text(errors="replace"))[1]
             try:
-                spec["notes"][note.stem] = write_scene(model, note.stem, body)
+                spec["notes"][note.stem] = write_scene(model, note.stem, body, research(note.stem))
             except (ValueError, KeyError, OSError) as e:
                 print(f"skip {note.stem}: {e}", file=sys.stderr)
                 continue
