@@ -8,8 +8,8 @@ The folder's `Attachments/covers.json` holds the prompts: {"style": "...",
 "notes": {"Note name": "scene"}}. The prompts live in the vault, not in this
 public repo, because private notes are named in them. For each note without a
 cover file the script asks the Tiiny (through the HAI door) for a picture,
-saves `Attachments/cover-<note>.webp` and sets the note's `cover:` frontmatter
-to that file. The site renders `cover:` (quartz/plugins/transformers/cover.ts).
+saves `Attachments/cover-<note>.webp`, sets the note's `cover:` frontmatter
+to that file and `cover-by:` to the credit line. The site renders `cover:` (quartz/plugins/transformers/cover.ts).
 """
 
 import argparse, base64, json, os, re, sys, urllib.request
@@ -19,6 +19,8 @@ from pathlib import Path
 from PIL import Image
 
 SIZE = "1024x576"
+# shown under the picture on hover (cover.ts), so a reader knows it is not a still from the film
+CREDIT = "Drawn by a local AI (Z-Image-Turbo), run on my own machine"
 
 
 def slug(name: str) -> str:
@@ -40,16 +42,16 @@ def draw(prompt: str) -> Image.Image:
     return Image.open(BytesIO(raw)).convert("RGB")
 
 
-def set_cover(note: Path, value: str) -> None:
-    """Write `cover:` in the note's frontmatter, touching no other line."""
+def set_key(note: Path, key: str, value: str) -> None:
+    """Write `key:` in the note's frontmatter, touching no other line."""
     text = note.read_text()
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not m:
         raise SystemExit(f"{note.name}: no frontmatter")
     lines = m.group(1).split("\n")
-    line = f'cover: "{value}"'
+    line = f'{key}: "{value}"'
     for i, l in enumerate(lines):
-        if re.match(r"cover:", l):
+        if l.startswith(key + ":"):
             # a list or block value under the old key goes with it
             j = i + 1
             while j < len(lines) and lines[j][:1] in (" ", "-"):
@@ -77,7 +79,8 @@ def main() -> None:
         if not out.exists() or name in args.redo:
             print(f"drawing {name} …", flush=True)
             draw(f"{scene} {spec['style']}").save(out, "WEBP", quality=84, method=6)
-        set_cover(note, f"[[{file}]]")
+        set_key(note, "cover", f"[[{file}]]")
+        set_key(note, "cover-by", CREDIT)
         print(f"ok {name} -> {file}", flush=True)
 
 

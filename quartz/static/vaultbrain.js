@@ -2536,6 +2536,7 @@
         img.src = /^https?:/.test(cover) ? cover : "/" + cover
         img.alt = ""
         img.loading = "lazy"
+        if (data[s].coverBy) img.title = data[s].coverBy
         a.prepend(img)
         a.classList.add("vb-card-has-pic")
       }

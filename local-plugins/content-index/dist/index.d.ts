@@ -13,6 +13,7 @@ type ContentDetails = {
     date?: Date;
     description?: string;
     cover?: string;
+    coverBy?: string;
 };
 interface Options {
     enableSiteMap: boolean;

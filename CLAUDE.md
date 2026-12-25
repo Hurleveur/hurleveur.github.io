@@ -193,6 +193,7 @@ The full path only wins when no other note shares that name. Where one does, eve
 A note's `cover:` frontmatter (`"[[file.webp]]"`, a vault path or a URL) is its picture: `quartz/plugins/transformers/cover.ts` draws it as `figure.note-cover` at the top of the page and sets `file.data.cover`, which the `content-index` fork writes to `contentIndex.json`. From there `doorCards()` puts it on every card (Walk on, Wander), and `initCoverShelf()` shows a folder's notes with covers as an "On the shelf" grid under the folder note.
 
 - The figure sits in the hast tree on purpose: the Assets emitter publishes an image only when a published page's tree points at it, so a cover in frontmatter alone would 404.
+- `cover-by:` credits the picture (covers.py writes "Drawn by a local AI …"): a caption on hover through `figure.note-cover[data-by]::after` and the image's `title`, on the cards too. It is never text in the tree, or Description would take it as the note's opening line.
 - Two or more images embedded one after another become one `div.gallery` (`gatherImages.ts`), shown as a mosaic; `initGallery()` opens it full size in a `<dialog>` (arrows, swipe, Escape). A word or a video ends a run.
 - `scripts/covers.py <vault folder>` draws missing covers on the Tiiny's Z-Image-Turbo through the HAI door and sets `cover:`. Prompts live in the vault, in the folder's `Attachments/covers.json` (style + one scene per note), never in this public repo: they name private notes. Rerun it after adding a scene; `--redo NAME` draws one again.
 

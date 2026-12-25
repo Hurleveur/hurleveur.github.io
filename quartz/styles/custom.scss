@@ -421,6 +421,38 @@ figure.note-cover {
   }
 }
 
+/* its credit (cover-by:), whispered over the foot of the picture on hover;
+   a touch screen has no hover, so there it stays, faint */
+figure.note-cover[data-by] {
+  position: relative;
+
+  &::after {
+    content: attr(data-by);
+    position: absolute;
+    right: 0.6rem;
+    bottom: 0.5rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 2px;
+    background: rgba(20, 18, 14, 0.55);
+    color: #ede6d3;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+
+  &:hover::after {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    &::after {
+      opacity: 0.8;
+    }
+  }
+}
+
 /* a hover preview keeps the picture small, the words are what it previews */
 .popover figure.note-cover img {
   aspect-ratio: 3 / 1;

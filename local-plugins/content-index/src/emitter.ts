@@ -29,6 +29,7 @@ export type ContentDetails = {
   description?: string;
   // LOCI PATCH: a note's cover picture (quartz/plugins/transformers/cover.ts), for the cards
   cover?: string;
+  coverBy?: string;
 };
 
 interface Options {
@@ -159,6 +160,7 @@ export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
           description: (data.description as string | undefined) ?? "",
           // LOCI PATCH: see ContentDetails.cover
           cover: data.cover as string | undefined,
+          coverBy: data.coverBy as string | undefined,
         });
       }
     }

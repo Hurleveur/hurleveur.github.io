@@ -56,16 +56,22 @@ export const Cover: QuartzTransformerPlugin = () => ({
           src = resolveRelative(here, slug)
         }
         file.data.cover ??= src
+        // `cover-by:` credits the picture (scripts/covers.py writes it for an AI-drawn one).
+        // It shows as a hover caption from data-by through CSS, never as text in the tree,
+        // which the Description plugin would read as the note's opening line.
+        const by = file.data.frontmatter?.["cover-by"]
+        const credit = typeof by === "string" && by.trim() ? by.trim() : undefined
+        if (credit) file.data.coverBy = credit
         const figure: Element = {
           type: "element",
           tagName: "figure",
-          properties: { className: ["note-cover"] },
+          properties: { className: ["note-cover"], dataBy: credit },
           // decorative: the title under it already says what the picture is of
           children: [
             {
               type: "element",
               tagName: "img",
-              properties: { src, alt: "", decoding: "async" },
+              properties: { src, alt: "", decoding: "async", title: credit },
               children: [],
             },
           ],
@@ -79,5 +85,6 @@ export const Cover: QuartzTransformerPlugin = () => ({
 declare module "vfile" {
   interface DataMap {
     cover: string
+    coverBy: string
   }
 }

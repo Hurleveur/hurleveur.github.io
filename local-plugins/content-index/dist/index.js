@@ -2332,7 +2332,8 @@ var ContentIndex = (opts) => {
           date,
           description: data.description ?? "",
           // LOCI PATCH: see ContentDetails.cover
-          cover: data.cover
+          cover: data.cover,
+          coverBy: data.coverBy
         });
       }
     }

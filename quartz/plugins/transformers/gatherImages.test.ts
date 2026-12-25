@@ -2,7 +2,7 @@ import test, { describe } from "node:test"
 import assert from "node:assert"
 import { Element, ElementContent, Root } from "hast"
 import { gather } from "./gatherImages"
-import { coverTarget, resolveCover } from "./cover"
+import { Cover, coverTarget, resolveCover } from "./cover"
 import { FilePath } from "../../util/path"
 
 const img = (n: number): Element => ({
@@ -94,5 +94,38 @@ describe("Cover", () => {
     assert.equal(resolveCover("c.webp", note, all), "Shared/TV/Attachments/c.webp")
     assert.equal(resolveCover("Travel/Attachments/c.webp", note, all), "Travel/Attachments/c.webp")
     assert.equal(resolveCover("missing.webp", note, all), undefined)
+  })
+})
+
+describe("Cover figure", () => {
+  const draw = (frontmatter: Record<string, unknown>) => {
+    const tree: Root = { type: "root", children: [] }
+    const file = {
+      data: { frontmatter, slug: "shared/tv/matrix", relativePath: "Shared/TV/Matrix.md" },
+    }
+    const ctx = { allFiles: ["Shared/TV/Attachments/c.webp", "Shared/TV/Matrix.md"] }
+    const plugin = (Cover().htmlPlugins!(ctx as never)[0] as () => (t: Root, f: never) => void)()
+    plugin(tree, file as never)
+    return {
+      fig: tree.children[0] as Element | undefined,
+      data: file.data as never as Record<string, string>,
+    }
+  }
+
+  test("a credited cover carries it on the figure and the image, as no text", () => {
+    const { fig, data } = draw({ cover: "[[c.webp]]", "cover-by": " Drawn by a local AI " })
+    assert.equal(fig?.properties.dataBy, "Drawn by a local AI")
+    const img = fig!.children[0] as Element
+    assert.equal(img.properties.title, "Drawn by a local AI")
+    assert.equal(fig!.children.length, 1)
+    assert.equal(data.cover, "shared/tv/attachments/c.webp")
+    assert.equal(data.coverBy, "Drawn by a local AI")
+  })
+
+  test("no credit, no attribute; an unknown file draws nothing", () => {
+    const { fig, data } = draw({ cover: "[[c.webp]]", "cover-by": "" })
+    assert.equal(fig?.properties.dataBy, undefined)
+    assert.equal(data.coverBy, undefined)
+    assert.equal(draw({ cover: "[[gone.webp]]" }).fig, undefined)
   })
 })
