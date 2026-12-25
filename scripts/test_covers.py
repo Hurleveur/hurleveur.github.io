@@ -1,5 +1,6 @@
 """python3 scripts/test_covers.py — set_key rewrites only its own frontmatter key."""
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -95,5 +96,38 @@ with tempfile.TemporaryDirectory() as d:
     bad = run("--rescene", "circe", "Circe")
     assert bad.returncode == 1 and "not on these shelves: circe" in bad.stderr, bad
     assert run("--redo", "Circe").returncode == 0
+
+# a shelf of the owner's own poems ("research": false) looks nothing up, writes its scene from the poem
+# under its page title, and draws it with the shelf's own style
+import covers
+from PIL import Image
+
+with tempfile.TemporaryDirectory() as d:
+    v = Path(d)
+    (v / "Poems" / "Attachments").mkdir(parents=True)
+    (v / "Agent Log").mkdir()
+    (v / "Agent Log" / "log.md").write_text("# Vault Update Log\n")
+    (v / "Poems" / "Poems.md").write_text("")
+    (v / "Poems" / "Life (poem).md").write_text('---\npublish: false\ntitle: "Life"\n---\nA river runs\nto the sea\n')
+    (v / "Poems" / "Attachments" / "covers.json").write_text('{"style": "IN THE HALL", "research": false, "notes": {}}')
+    asked, drawn = [], []
+
+    def no_lookup(title):
+        raise AssertionError(f"looked up {title}")
+
+    os.environ["HAI_IMAGE_DOOR"] = "http://door.invalid/v1/images/generations"
+    covers.research = no_lookup
+    covers.loaded_chat_model = lambda: "m"
+    covers.post = lambda url, body, timeout: asked.append(body["messages"][0]["content"]) or {
+        "choices": [{"message": {"content": "IDEA: flow\nSCENE: A silver river pours from the oculus into a wide marble basin."}}]
+    }
+    covers.draw = lambda prompt: drawn.append(prompt) or Image.new("RGB", (8, 8))
+    sys.argv = ["covers.py", "Poems", "--vault", d]
+    covers.main()
+    assert len(asked) == 1 and 'The work: "Life"' in asked[0] and "A river runs" in asked[0], asked
+    assert "public record" not in asked[0] and "IN THE HALL" in asked[0]
+    assert drawn == ["A silver river pours from the oculus into a wide marble basin. IN THE HALL"], drawn
+    assert (v / "Poems" / "Attachments" / "cover-life-poem.webp").exists()
+    assert 'cover: "[[cover-life-poem.webp]]"' in (v / "Poems" / "Life (poem).md").read_text()
 
 print("ok")

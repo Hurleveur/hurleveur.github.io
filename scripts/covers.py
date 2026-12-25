@@ -139,18 +139,24 @@ EXAMPLES = (
 )
 
 
-def write_scene(model: str, title: str, body: str, about: str) -> str:
+def write_scene(model: str, title: str, body: str, about: str | None, style: str = STYLE) -> str:
+    """about None: the shelf holds the owner's own writing (poems), so nothing was looked up and the body is the work."""
     ask = (
         "You write one scene for an image model that draws a cover picture for a book (or other work) in a "
-        f"personal library. Every picture shares this setting: {STYLE}\n\nThe hall is only the stage. The "
+        f"personal library. Every picture shares this setting: {style}\n\nThe hall is only the stage. The "
         "picture shows the whole work in one image: its central image or idea, large in the frame, in its own "
         "vivid colour and light, so someone who knows the work recognises it. No person unless the work is "
         "about one, and never a lone figure standing in the middle. Vary the camera: low, close, from above, "
         f"from the gallery. Examples:\n{EXAMPLES}\n\n"
-        f'The work: "{title}".\nWhat the public record says about it (it may be wrong or about something '
-        f"else; ignore what does not fit the notes):\n{about or '(nothing found)'}\n\n"
-        f"The owner's own notes on it, which weigh most:\n{body[:3000]}\n\n"
-        "Reply in two lines. IDEA: the work's central image or idea, in a few words. SCENE: the scene, one or "
+        f'The work: "{title}".\n'
+        + (
+            f"The work itself, written by the owner:\n{body[:3000]}\n\n"
+            if about is None
+            else "What the public record says about it (it may be wrong or about something else; ignore what "
+            f"does not fit the notes):\n{about or '(nothing found)'}\n\n"
+            f"The owner's own notes on it, which weigh most:\n{body[:3000]}\n\n"
+        )
+        + "Reply in two lines. IDEA: the work's central image or idea, in a few words. SCENE: the scene, one or "
         "two sentences, about 40 words. Never the work's real cover, no writing of any kind, no faces."
     )
     reply = post(
@@ -319,9 +325,12 @@ def main() -> None:
         spec = specs[shelf]
         # a scene is replaced only here, with its picture, so a run cut short loses no scene
         if (note.stem not in spec["notes"] or note.stem in rescene) and model:
-            body = split_note(note.read_text(errors="replace"))[1]
+            fm, body = split_note(note.read_text(errors="replace"))
+            title = str(fm.get("title") or note.stem)
+            # a shelf of the owner's own writing ("research": false) sends nothing out, not even a title
+            about = research(title) if spec.get("research", True) else None
             try:
-                spec["notes"][note.stem] = write_scene(model, note.stem, body, research(note.stem))
+                spec["notes"][note.stem] = write_scene(model, title, body, about, spec["style"])
             except (ValueError, KeyError, OSError) as e:
                 print(f"skip {note.stem}: {e}", file=sys.stderr)
                 continue
