@@ -158,7 +158,9 @@ button.desktop-explorer h2 {
 .folder-container div > a {
   color: var(--folder-fg, var(--secondary));
   font-family: var(--headerFont);
-  font-size: 0.95rem;
+  /* LOCI PATCH: Cormorant's x-height is ~0.40em to Source Sans' 0.49em, so a
+     folder needs ~1.2x the notes' size to stop reading smaller than them */
+  font-size: 1.2rem;
   font-weight: 600;
   line-height: 1.5rem;
   display: block;
@@ -186,7 +188,7 @@ button.desktop-explorer h2 {
   min-width: 0;
 }
 .folder-container div > button span {
-  font-size: 0.95rem;
+  font-size: 1.2rem; /* LOCI PATCH: see .folder-container div > a */
   display: block;
   color: var(--folder-fg, var(--secondary));
   font-weight: 600;

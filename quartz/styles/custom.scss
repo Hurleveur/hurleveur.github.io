@@ -2513,7 +2513,7 @@ body[data-slug^="books"] {
   // up and ~44px tall, the usual minimum tap target
   body .explorer-content .folder-container div > a,
   body .explorer-content .folder-container div > button span {
-    font-size: 1.15rem;
+    font-size: 1.35rem; /* Cormorant: 1.3x the notes' size reads level */
     line-height: 2.75rem;
   }
   body .explorer-content ul li > a {
@@ -2667,13 +2667,13 @@ body.vb-open #quartz-body .sidebar.right {
 
   h3 {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: 1.1rem; /* Cormorant runs small: this reads as ~0.9rem of body text */
     line-height: 1.25;
   }
 
   .meta {
     margin: 0;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1.2;
   }
 
@@ -2687,7 +2687,7 @@ body.vb-open #quartz-body .sidebar.right {
 .sidebar.right > .page-listing .section-li > .section,
 .sidebar.right .recent-notes .section {
   display: grid;
-  grid-template-columns: 4.6rem 1fr;
+  grid-template-columns: 5rem 1fr;
   column-gap: 0.6rem;
   align-items: baseline;
 
@@ -2737,13 +2737,13 @@ body.vb-open #quartz-body .sidebar.right {
 
   h3 {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: 1.1rem;
     line-height: 1.25;
   }
 
   .section > .meta {
     margin: 0;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1.2;
   }
 }
