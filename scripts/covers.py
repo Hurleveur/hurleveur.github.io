@@ -278,7 +278,12 @@ def main() -> None:
     except BlockingIOError:
         raise SystemExit("another covers run is drawing; this one stops")
 
-    todo = plan(args.vault, shelves, set(args.redo) | set(args.rescene))
+    named = set(args.redo) | set(args.rescene)
+    # a misspelt name would otherwise be skipped without a word
+    unknown = named - {n.stem for shelf in shelves for n in members(args.vault, shelf)}
+    if unknown:
+        raise SystemExit(f"not on these shelves: {', '.join(sorted(unknown))}")
+    todo = plan(args.vault, shelves, named)
     if args.plan:
         for shelf, note, _, file in todo:
             print(f"{shelf.name}: {note.relative_to(args.vault)} -> {file}")

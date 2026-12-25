@@ -1,5 +1,7 @@
 """python3 scripts/test_covers.py — set_key rewrites only its own frontmatter key."""
 
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -85,4 +87,13 @@ assert same_work("PIEDS NUS SUR LA TERRE SACRÉE", "Pieds nus sur la terre sacr�
 assert not same_work("Burn out militant", "The Emergence of Pakistan  444 pages")
 assert not same_work("Magium", "List of Cistercian abbeys in Ireland")
 assert clean_scene("IDEA: the gaze. SCENE: A giant screen glows.") == "A giant screen glows."
+# a misspelt --redo or --rescene name stops the run instead of being skipped
+with tempfile.TemporaryDirectory() as d:
+    (Path(d) / "Library").mkdir()
+    (Path(d) / "Library" / "Circe.md").write_text("")
+    run = lambda *a: subprocess.run([sys.executable, Path(__file__).parent / "covers.py", "Library", "--vault", d, "--plan", *a], capture_output=True, text=True)
+    bad = run("--rescene", "circe", "Circe")
+    assert bad.returncode == 1 and "not on these shelves: circe" in bad.stderr, bad
+    assert run("--redo", "Circe").returncode == 0
+
 print("ok")
