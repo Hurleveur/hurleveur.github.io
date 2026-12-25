@@ -480,6 +480,8 @@ export async function loadQuartzConfig(
     builtinPlugins.HideCommentTail(),
     builtinPlugins.HideLlmMarks(),
     builtinPlugins.InscribeQuotes(),
+    builtinPlugins.GatherImages(),
+    builtinPlugins.Cover(),
   ]
   // Must run after crawl-links (reads the `data-slug` it resolves onto every
   // internal link) but before Description (order 70) snapshots the note's

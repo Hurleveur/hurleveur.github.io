@@ -1,0 +1,83 @@
+import { Root, Element } from "hast"
+import { QuartzTransformerPlugin } from "../types"
+import { FilePath, FullSlug, resolveRelative, slugifyFilePath } from "../../util/path"
+
+// A note's `cover:` frontmatter (the vault's TV template carries the key; scripts/covers.py
+// fills it) is its picture: drawn as a figure at the top of the page, and kept as
+// file.data.cover so the content index can give it to the cards (doorCards in
+// vaultbrain.js). The figure sits in the tree on purpose: the Assets emitter publishes an
+// image only when a published page's tree points at it, so a cover publishes with its note
+// and with nothing else.
+
+/** The value as Obsidian reads it: "[[name.webp]]", "[[name.webp|alt]]", a path, or a URL. */
+export function coverTarget(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined
+  const v = raw
+    .trim()
+    .replace(/^!?\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]$/, "$1")
+    .trim()
+  return v || undefined
+}
+
+/** The vault file a target names: an exact path, else the same file name nearest the note. */
+export function resolveCover(
+  target: string,
+  note: FilePath,
+  allFiles: FilePath[],
+): FilePath | undefined {
+  if (allFiles.includes(target as FilePath)) return target as FilePath
+  const named = allFiles.filter((f) => f === target || f.endsWith("/" + target))
+  const shared = (f: string) => {
+    const a = f.split("/")
+    const b = note.split("/")
+    let n = 0
+    while (n < a.length - 1 && a[n] === b[n]) n++
+    return n
+  }
+  return named.sort((x, y) => shared(y) - shared(x))[0]
+}
+
+export const Cover: QuartzTransformerPlugin = () => ({
+  name: "Cover",
+  htmlPlugins(ctx) {
+    return [
+      () => (tree: Root, file) => {
+        const target = coverTarget(file.data.frontmatter?.cover)
+        const here = file.data.slug as FullSlug | undefined
+        if (!target || !here) return
+        let src: string
+        if (/^https?:\/\//.test(target)) {
+          src = target
+        } else {
+          const fp = resolveCover(target, file.data.relativePath as FilePath, ctx.allFiles)
+          if (!fp) return
+          const slug = slugifyFilePath(fp)
+          file.data.cover = slug
+          src = resolveRelative(here, slug)
+        }
+        file.data.cover ??= src
+        const figure: Element = {
+          type: "element",
+          tagName: "figure",
+          properties: { className: ["note-cover"] },
+          // decorative: the title under it already says what the picture is of
+          children: [
+            {
+              type: "element",
+              tagName: "img",
+              properties: { src, alt: "", decoding: "async" },
+              children: [],
+            },
+          ],
+        }
+        tree.children.unshift(figure)
+      },
+    ]
+  },
+})
+
+declare module "vfile" {
+  interface DataMap {
+    cover: string
+  }
+}

@@ -12,6 +12,7 @@ type ContentDetails = {
     richContent?: string;
     date?: Date;
     description?: string;
+    cover?: string;
 };
 interface Options {
     enableSiteMap: boolean;

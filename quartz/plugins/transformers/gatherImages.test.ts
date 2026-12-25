@@ -1,0 +1,98 @@
+import test, { describe } from "node:test"
+import assert from "node:assert"
+import { Element, ElementContent, Root } from "hast"
+import { gather } from "./gatherImages"
+import { coverTarget, resolveCover } from "./cover"
+import { FilePath } from "../../util/path"
+
+const img = (n: number): Element => ({
+  type: "element",
+  tagName: "img",
+  properties: { src: `${n}.jpg` },
+  children: [],
+})
+const el = (tagName: string, ...children: ElementContent[]): Element => ({
+  type: "element",
+  tagName,
+  properties: {},
+  children,
+})
+const br = () => el("br")
+const txt = (value: string): ElementContent => ({ type: "text", value })
+
+// the tree as a compact string: p(...), gallery[1 2], text as-is, <br> as |
+const shape = (kids: ElementContent[]): string =>
+  kids
+    .map((k) => {
+      if (k.type === "text") return k.value.trim() ? k.value.trim() : ""
+      if (k.type !== "element") return ""
+      if (k.tagName === "img") return String(k.properties.src).replace(".jpg", "")
+      if (k.tagName === "br") return "|"
+      if (k.tagName === "div") return `gallery[${shape(k.children)}]`
+      return `${k.tagName}(${shape(k.children)})`
+    })
+    .filter(Boolean)
+    .join(" ")
+
+const run = (...children: ElementContent[]) => {
+  const tree: Root = { type: "root", children }
+  gather(tree)
+  return shape(tree.children as ElementContent[])
+}
+
+describe("GatherImages", () => {
+  test("embeds on hard-broken lines of one paragraph become one gallery", () => {
+    assert.equal(
+      run(el("p", txt("Intro"), br(), img(1), br(), txt("\n"), img(2), br(), img(3))),
+      "p(Intro) gallery[1 2 3]",
+    )
+  })
+
+  test("embeds in paragraphs of their own, blank lines between, join one gallery", () => {
+    assert.equal(run(el("p", img(1)), txt("\n"), el("p", img(2)), txt("\n")), "gallery[1 2]")
+  })
+
+  test("text after a run stays a paragraph, the gallery count is kept", () => {
+    const tree: Root = {
+      type: "root",
+      children: [el("p", img(1), br(), img(2), br(), txt("First of all"))],
+    }
+    gather(tree)
+    assert.equal(shape(tree.children as ElementContent[]), "gallery[1 2] p(First of all)")
+    const g = tree.children[0] as Element
+    assert.equal(g.properties.dataCount, 2)
+    assert.equal(
+      g.children.every((i) => (i as Element).properties.loading === "lazy"),
+      true,
+    )
+  })
+
+  test("a lone image stays in a paragraph, words or a video end a run", () => {
+    assert.equal(run(el("p", txt("see"), br(), img(1))), "p(see) p(1)")
+    assert.equal(run(el("p", img(1)), el("video"), el("p", img(2))), "p(1) video() p(2)")
+    assert.equal(run(el("p", txt("no pictures"))), "p(no pictures)")
+  })
+})
+
+describe("Cover", () => {
+  test("reads the wikilink, its alias form, a path and a URL; empty is none", () => {
+    assert.equal(coverTarget("[[cover-matrix.webp]]"), "cover-matrix.webp")
+    assert.equal(coverTarget("![[a b.png|the hall]]"), "a b.png")
+    assert.equal(coverTarget("Shared/TV/x.webp"), "Shared/TV/x.webp")
+    assert.equal(coverTarget("https://e.x/p.jpg"), "https://e.x/p.jpg")
+    assert.equal(coverTarget(""), undefined)
+    assert.equal(coverTarget(null), undefined)
+  })
+
+  test("a file name resolves to the copy nearest the note", () => {
+    const all = [
+      "Travel/Attachments/c.webp",
+      "Shared/TV/Attachments/c.webp",
+      "Shared/TV/Matrix.md",
+    ] as FilePath[]
+    const note = "Shared/TV/Matrix.md" as FilePath
+    assert.equal(resolveCover("c.webp", note, all), "Shared/TV/Attachments/c.webp")
+    assert.equal(resolveCover("Travel/Attachments/c.webp", note, all), "Travel/Attachments/c.webp")
+    assert.equal(resolveCover("missing.webp", note, all), undefined)
+  })
+})
