@@ -203,8 +203,8 @@ def plan(vault: Path, shelves: list[Path], redo: set[str]) -> list[tuple[Path, P
             done = (shelf / "Attachments" / file).exists() and fm.get("cover-by") == CREDIT
             if not done or note.stem in redo:
                 todo.append((shelf, note, fm, file))
-    # published notes first: they are the ones the site shows
-    return sorted(todo, key=lambda t: t[2].get("publish") is not True)
+    # notes asked for by name first, then published ones: they are the ones the site shows
+    return sorted(todo, key=lambda t: (t[1].stem not in redo, t[2].get("publish") is not True))
 
 
 def main() -> None:
@@ -237,15 +237,14 @@ def main() -> None:
     for shelf in shelves:
         f = shelf / "Attachments" / "covers.json"
         specs[shelf] = json.loads(f.read_text()) if f.exists() else {"style": STYLE, "notes": {}}
-        for name in args.rescene:
-            specs[shelf]["notes"].pop(name, None)
 
     model = None
-    if any(note.stem not in specs[shelf]["notes"] for shelf, note, _, _ in todo):
+    rescene = set(args.rescene)
+    if any(note.stem not in specs[shelf]["notes"] or note.stem in rescene for shelf, note, _, _ in todo):
         model = loaded_chat_model()
         if not model:
             print("no chat model loaded on the box: notes with no scene wait for a later run", file=sys.stderr)
-    ready = [t for t in todo if t[1].stem in specs[t[0]]["notes"] or model][: args.limit]
+    ready = [t for t in todo if model or (t[1].stem in specs[t[0]]["notes"] and t[1].stem not in rescene)][: args.limit]
     if not ready:
         print("nothing to draw")
         return
@@ -263,7 +262,8 @@ def main() -> None:
         att = shelf / "Attachments"
         att.mkdir(exist_ok=True)
         spec = specs[shelf]
-        if note.stem not in spec["notes"] and model:
+        # a scene is replaced only here, with its picture, so a run cut short loses no scene
+        if (note.stem not in spec["notes"] or note.stem in rescene) and model:
             body = split_note(note.read_text(errors="replace"))[1]
             try:
                 spec["notes"][note.stem] = write_scene(model, note.stem, body)

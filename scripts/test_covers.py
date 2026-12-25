@@ -61,7 +61,8 @@ with tempfile.TemporaryDirectory() as d:
     set_key(v / "Library/Circe.md", "cover", "[[cover-circe.webp]]")
     set_key(v / "Library/Circe.md", "cover-by", CREDIT)
     assert [t[1].stem for t in plan(v, [v / "Library"], set())] == ["Hooked"]
-    assert [t[1].stem for t in plan(v, [v / "Library"], {"Circe"})] == ["Hooked", "Circe"]
+    # a note asked for by name goes before the published ones, so --limit reaches it
+    assert [t[1].stem for t in plan(v, [v / "Library"], {"Circe"})] == ["Circe", "Hooked"]
 
     # the ledger entry goes on top, under its heading, the older ones kept
     (v / "Agent Log").mkdir()
