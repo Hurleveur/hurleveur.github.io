@@ -234,3 +234,62 @@ describe("HidePrivateLinks — file.data.links", () => {
     assert.deepStrictEqual(file.data.links, ["other"])
   })
 })
+
+describe("HidePrivateLinks — a section that is only a private note", () => {
+  // the shape a folder note listing its notes takes: `## [[Folder/Poem|Poem]]` then `![[Folder/Poem]]`
+  const heading = (id: string, link: Element): Element => ({
+    type: "element",
+    tagName: "h2",
+    properties: { id },
+    children: [
+      link,
+      {
+        type: "element",
+        tagName: "a",
+        properties: { role: "anchor", href: `#${id}` },
+        children: [],
+      },
+    ],
+  })
+  const emptyP = (): Element => ({ type: "element", tagName: "p", properties: {}, children: [] })
+
+  test("its heading and embed leave the page and the contents list, the public ones stay", async () => {
+    const raw =
+      "---\npublish: true\n---\n## [[Poems/Joie|Joie]]\n![[Poems/Joie]]\n\n## [[Poems/Fuji|Fuji]]\n![[Poems/Fuji]]\n"
+    const dir = await makeVault({
+      "Poems/Poems.md": raw,
+      "Poems/Joie.md": "---\npublish: false\n---\nsecret words",
+      "Poems/Fuji.md": "---\npublish: true\n---\npublic words",
+    })
+    const fuji = heading("fuji", internalLink("poems/fuji", "Fuji", true))
+    const fujiEmbed = transclude("poems/fuji")
+    const tree: Root = {
+      type: "root",
+      children: [
+        heading("joie", internalLink("poems/joie", "Joie", true)),
+        { type: "text", value: "\n" },
+        emptyP(),
+        transclude("poems/joie"),
+        emptyP(),
+        { type: "text", value: "\n" },
+        fuji,
+        fujiEmbed,
+      ],
+    }
+    const file = new VFile(raw)
+    file.data.toc = [
+      { depth: 0, text: "Joie", slug: "joie" },
+      { depth: 0, text: "Fuji", slug: "fuji" },
+    ]
+    await run(dir, tree, file)
+
+    const s = JSON.stringify(tree)
+    assert.ok(!s.includes("Joie") && !s.includes("joie"), s)
+    assert.ok(!s.includes(PRIVATE_MARKER_TEXT), "nothing marks the gap")
+    assert.ok(tree.children.includes(fuji) && tree.children.includes(fujiEmbed))
+    assert.deepStrictEqual(
+      (file.data.toc as { slug: string }[]).map((t) => t.slug),
+      ["fuji"],
+    )
+  })
+})

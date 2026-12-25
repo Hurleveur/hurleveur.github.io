@@ -136,6 +136,71 @@ function anchorText(node: Element): string {
   return node.children.map((c) => (c.type === "text" ? c.value : "")).join("")
 }
 
+const HEADING = /^h[1-6]$/
+
+const isElement = (n: Root["children"][number]): n is Element => n.type === "element"
+
+/** Blank between blocks: whitespace text, or an empty paragraph left around an embed. */
+function isBlank(n: Root["children"][number]): boolean {
+  if (n.type === "text") return n.value.trim() === ""
+  return isElement(n) && n.tagName === "p" && n.children.every(isBlank)
+}
+
+/**
+ * A heading that is nothing but a link to a private note, with that note
+ * embedded under it (a folder note listing its notes: `## [[Poems/Joie|Joie]]`
+ * then `![[Poems/Joie]]`), leaves the page whole, and its row leaves the
+ * contents list. Marked one by one instead, every private member would still
+ * show its title and a "private" stub on the public listing.
+ */
+function dropPrivateSections(
+  tree: Root,
+  file: VFile,
+  isPrivate: (slug: string | undefined) => boolean,
+): void {
+  const dropped = new Set<string>()
+  const kept: Root["children"] = []
+  const nodes = tree.children
+  for (let i = 0; i < nodes.length; i++) {
+    const h = nodes[i]
+    if (!isElement(h) || !HEADING.test(h.tagName)) {
+      kept.push(h)
+      continue
+    }
+    const links = h.children.filter(
+      (c) =>
+        !(c.type === "text" && c.value.trim() === "") &&
+        !(isElement(c) && c.properties?.role === "anchor"),
+    )
+    const only =
+      links.length === 1 && isElement(links[0]) && links[0].tagName === "a" ? links[0] : null
+    const slug = only?.properties?.["data-slug"] as string | undefined
+    if (!isPrivate(slug)) {
+      kept.push(h)
+      continue
+    }
+    let j = i + 1
+    while (j < nodes.length && isBlank(nodes[j])) j++
+    const embed = nodes[j]
+    const embedsIt =
+      embed !== undefined &&
+      isElement(embed) &&
+      embed.tagName === "blockquote" &&
+      embed.properties?.dataUrl === slug
+    if (!embedsIt) {
+      kept.push(h)
+      continue
+    }
+    dropped.add(String(h.properties?.id ?? ""))
+    i = j
+    while (i + 1 < nodes.length && isBlank(nodes[i + 1])) i++
+  }
+  if (dropped.size === 0) return
+  tree.children = kept
+  const toc = file.data.toc as { slug: string }[] | undefined
+  if (toc) file.data.toc = toc.filter((t) => !dropped.has(t.slug)) as typeof file.data.toc
+}
+
 export const HidePrivateLinks: QuartzTransformerPlugin = () => ({
   name: "HidePrivateLinks",
   htmlPlugins(ctx: BuildCtx) {
@@ -148,6 +213,8 @@ export const HidePrivateLinks: QuartzTransformerPlugin = () => ({
         // file.value is still this note's raw (comment-stripped) markdown —
         // untouched by the mdast/hast stages that ran to get here.
         const queues = aliasQueues((file.value ?? "").toString())
+
+        dropPrivateSections(tree, file, isPrivate)
 
         visit(tree, "element", (node: Element, index, parent) => {
           if (!parent || index === undefined) return
