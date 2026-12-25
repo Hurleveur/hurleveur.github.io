@@ -214,7 +214,9 @@ def set_key(note: Path, key: str, value: str) -> None:
     text = note.read_text()
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not m:
-        raise SystemExit(f"{note.name}: no frontmatter")
+        # a note written without properties (Obsidian lets it) gets a block of its own
+        write_atomic(note, f'---\n{key}: "{value}"\n---\n' + text)
+        return
     lines = m.group(1).split("\n")
     line = f'{key}: "{value}"'
     for i, l in enumerate(lines):

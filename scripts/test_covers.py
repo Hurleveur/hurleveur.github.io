@@ -61,6 +61,13 @@ with tempfile.TemporaryDirectory() as d:
     assert "Greys" not in [t[1].stem for t in plan(v, [v / "Library"], set())]
     (v / "Library/Greys.md").unlink()
 
+    # a note with no frontmatter at all gets a block, its text untouched
+    bare = v / "Library/Bare.md"
+    bare.write_text("As I stroll through the nights\n")
+    set_key(bare, "cover", "[[cover-bare.webp]]")
+    assert bare.read_text() == '---\ncover: "[[cover-bare.webp]]"\n---\nAs I stroll through the nights\n', bare.read_text()
+    bare.unlink()
+
     # a photo cover is kept; published notes come first; a finished cover is not drawn again
     todo = [(t[1].stem, t[3]) for t in plan(v, [v / "Library"], set())]
     assert todo == [("Hooked", "cover-hooked.webp"), ("Circe", "cover-circe.webp")], todo
