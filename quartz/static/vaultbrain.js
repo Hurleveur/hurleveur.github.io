@@ -1249,21 +1249,21 @@
           ctx.stroke()
           ctx.globalAlpha = 1
           ctx.textAlign = "center"
-          ctx.font = "600 10px IBM Plex Sans, sans-serif"
+          ctx.font = "600 12px IBM Plex Sans, sans-serif"
           ctx.fillStyle = sky.label
-          label(short(n.label), n.x, n.y - n.r - 11)
+          label(short(n.label), n.x, n.y - n.r - 12)
         }
         // in a neighbourhood the other stars are the answer to "what is this
         // note next to" — naming them is the whole point of the panel
         if (showLabels && !n.you) {
           ctx.textAlign = "center"
-          ctx.font = "400 9px IBM Plex Sans, sans-serif"
+          ctx.font = "400 11px IBM Plex Sans, sans-serif"
           ctx.fillStyle = sky.sub
           ctx.globalAlpha = dim
           // outward from the ring: above the top half, below the bottom
           // half, so no title points in at the page's own
           const below = Math.sin(n.ang || 0) > 0.2
-          label(short(n.label), n.x, below ? n.y + n.r + 12 : n.y - n.r - 6)
+          label(short(n.label), n.x, below ? n.y + n.r + 14 : n.y - n.r - 6)
           ctx.globalAlpha = 1
         }
         // only section stars get names; note titles live in the hover tip
