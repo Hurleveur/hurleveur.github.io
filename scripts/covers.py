@@ -2,7 +2,7 @@
 """Draw a cover picture for each note of a vault shelf on the local image model.
 
     HAI_IMAGE_DOOR=https://<door>/v1/images/generations \
-    scripts/covers.py "Shared/TV" "Library" [--limit N] [--plan] [--redo NOTE ...]
+    scripts/covers.py "Shared/TV" "Library" [--limit N] [--plan] [--redo NOTE ...] [--rescene NOTE ...]
 
 A shelf is a vault folder: its own notes, plus every note elsewhere whose
 `categories:` names it (as the site lists them). The folder note and any
@@ -81,15 +81,27 @@ def clean_scene(reply: str) -> str:
     return " ".join(s.split())
 
 
-def write_scene(model: str, title: str, body: str, examples: dict) -> str:
-    shown = "\n".join(f"- {n}: {s}" for n, s in list(examples.items())[:4])
+# public books, so the model sees what a good scene is without a private note's name
+EXAMPLES = (
+    "- Moby-Dick: the hall half flooded with dark green sea water, a colossal white whale's tail rising out of "
+    "it under the oculus, spray catching gold light, seen low from the waterline.\n"
+    "- The Odyssey: a small red-sailed ship caught in a ring of storm clouds that swirl inside the dome, "
+    "lightning on the marble, seen from the gallery above.\n"
+    "- A Brief History of Time: a slowly turning spiral galaxy of blue and violet light hangs where the "
+    "floor should be, the marble edge cracking into it, no one in the hall."
+)
+
+
+def write_scene(model: str, title: str, body: str) -> str:
     ask = (
         "You write one scene for an image model that draws a cover picture for a note in a personal library. "
-        f"Every picture shares this setting: {STYLE}\n\nScenes already written for other notes:\n{shown}\n\n"
+        f"Every picture shares this setting: {STYLE}\n\nThe hall is only the stage. The picture is about one "
+        "striking, specific image from the work, large in the frame, in its own vivid colour and light. No "
+        "person unless the work is about one, and never a lone figure standing in the middle. Vary the camera: "
+        f"low, close, from above, from the gallery. Examples:\n{EXAMPLES}\n\n"
         f'Write the scene for the note titled "{title}". Its opening:\n{body[:2000]}\n\n'
-        "One or two sentences, about 40 words, describing what stands in the hall: objects, light and at most "
-        "one figure, evoking what the work is about. Never the work's real cover, no writing of any kind, no "
-        "faces. Reply with the scene only."
+        "One or two sentences, about 40 words. Never the work's real cover, no writing of any kind, no faces. "
+        "Reply with the scene only."
     )
     reply = post(
         door().split("/v1/")[0] + "/v1/chat/completions",
@@ -201,7 +213,8 @@ def main() -> None:
     ap.add_argument("--vault", type=Path, default=Path("~/Documents/private").expanduser())
     ap.add_argument("--limit", type=int, default=30, help="most pictures one run draws (about 100 s each)")
     ap.add_argument("--plan", action="store_true", help="list what would be drawn and stop")
-    ap.add_argument("--redo", nargs="*", default=[], help="notes to draw again")
+    ap.add_argument("--redo", nargs="*", default=[], help="notes to draw again from their scene")
+    ap.add_argument("--rescene", nargs="*", default=[], help="notes to draw again from a new scene")
     args = ap.parse_args()
     shelves = [args.vault / s for s in args.shelves]
     for shelf in shelves:
@@ -215,7 +228,7 @@ def main() -> None:
     except BlockingIOError:
         raise SystemExit("another covers run is drawing; this one stops")
 
-    todo = plan(args.vault, shelves, set(args.redo))
+    todo = plan(args.vault, shelves, set(args.redo) | set(args.rescene))
     if args.plan:
         for shelf, note, _, file in todo:
             print(f"{shelf.name}: {note.relative_to(args.vault)} -> {file}")
@@ -224,6 +237,8 @@ def main() -> None:
     for shelf in shelves:
         f = shelf / "Attachments" / "covers.json"
         specs[shelf] = json.loads(f.read_text()) if f.exists() else {"style": STYLE, "notes": {}}
+        for name in args.rescene:
+            specs[shelf]["notes"].pop(name, None)
 
     model = None
     if any(note.stem not in specs[shelf]["notes"] for shelf, note, _, _ in todo):
@@ -251,7 +266,7 @@ def main() -> None:
         if note.stem not in spec["notes"] and model:
             body = split_note(note.read_text(errors="replace"))[1]
             try:
-                spec["notes"][note.stem] = write_scene(model, note.stem, body, spec["notes"])
+                spec["notes"][note.stem] = write_scene(model, note.stem, body)
             except (ValueError, KeyError, OSError) as e:
                 print(f"skip {note.stem}: {e}", file=sys.stderr)
                 continue
