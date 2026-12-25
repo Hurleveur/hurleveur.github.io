@@ -7,8 +7,8 @@
 A shelf is a vault folder: its own notes, plus every note elsewhere whose
 `categories:` names it (as the site lists them). The folder note and any
 note with "template" in its name are left out, and so is a note whose
-`cover:` is a picture of its own (a photo, a URL): only covers this script
-drew are ever replaced.
+`cover:` is a picture of its own (a photo, a URL), or that has no cover but
+embeds a picture in its text: only covers this script drew are ever replaced.
 
 The shelf's `Attachments/covers.json` holds the prompts: {"style": "...",
 "notes": {"Note name": "scene"}}. They live in the vault, not in this public
@@ -246,15 +246,21 @@ def ledger(vault: Path, entry: str) -> None:
     write_atomic(path, text.replace(head, head + "\n" + entry, 1))
 
 
+IMAGE_EMBED = re.compile(r"!\[[^\]]*\]\([^)]+\.(?:jpe?g|png|webp|gif|avif)\)|!\[\[[^\]|]+\.(?:jpe?g|png|webp|gif|avif)", re.I)
+
+
 def plan(vault: Path, shelves: list[Path], redo: set[str]) -> list[tuple[Path, Path, dict, str]]:
     """(shelf, note, its frontmatter, cover file) for every note that gets a picture this run."""
     todo = []
     for shelf in shelves:
         for note in members(vault, shelf):
-            fm = split_note(note.read_text(errors="replace"))[0]
+            fm, body = split_note(note.read_text(errors="replace"))
             file = f"cover-{slug(note.stem)}.webp"
             if not own_cover(fm, file):
                 print(f"keep {note.stem}: it has its own cover", file=sys.stderr)
+                continue
+            if not fm.get("cover") and IMAGE_EMBED.search(body):
+                print(f"keep {note.stem}: it shows a picture of its own", file=sys.stderr)
                 continue
             done = (shelf / "Attachments" / file).exists() and fm.get("cover-by") == CREDIT
             if not done or note.stem in redo:

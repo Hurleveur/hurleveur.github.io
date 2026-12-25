@@ -56,6 +56,11 @@ with tempfile.TemporaryDirectory() as d:
     got = [p.relative_to(v).as_posix() for p in members(v, v / "Library")]
     assert got == ["Library/Circe.md", "Library/Wonder tales.md", "Work/Hooked.md"], got
 
+    # a note that already shows a photo of its own is not drawn over
+    (v / "Library/Greys.md").write_text("---\npublish: false\n---\n![[IMG_2.jpg]]\nThe erosion of giants\n")
+    assert "Greys" not in [t[1].stem for t in plan(v, [v / "Library"], set())]
+    (v / "Library/Greys.md").unlink()
+
     # a photo cover is kept; published notes come first; a finished cover is not drawn again
     todo = [(t[1].stem, t[3]) for t in plan(v, [v / "Library"], set())]
     assert todo == [("Hooked", "cover-hooked.webp"), ("Circe", "cover-circe.webp")], todo
