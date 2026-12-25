@@ -1249,21 +1249,21 @@
           ctx.stroke()
           ctx.globalAlpha = 1
           ctx.textAlign = "center"
-          ctx.font = "600 10px IBM Plex Sans, sans-serif"
+          ctx.font = "600 12px IBM Plex Sans, sans-serif"
           ctx.fillStyle = sky.label
-          label(short(n.label), n.x, n.y - n.r - 11)
+          label(short(n.label), n.x, n.y - n.r - 12)
         }
         // in a neighbourhood the other stars are the answer to "what is this
         // note next to" — naming them is the whole point of the panel
         if (showLabels && !n.you) {
           ctx.textAlign = "center"
-          ctx.font = "400 9px IBM Plex Sans, sans-serif"
+          ctx.font = "400 11px IBM Plex Sans, sans-serif"
           ctx.fillStyle = sky.sub
           ctx.globalAlpha = dim
           // outward from the ring: above the top half, below the bottom
           // half, so no title points in at the page's own
           const below = Math.sin(n.ang || 0) > 0.2
-          label(short(n.label), n.x, below ? n.y + n.r + 12 : n.y - n.r - 6)
+          label(short(n.label), n.x, below ? n.y + n.r + 14 : n.y - n.r - 6)
           ctx.globalAlpha = 1
         }
         // only section stars get names; note titles live in the hover tip
@@ -2492,7 +2492,7 @@
       return
     }
     const picks = data[me] ? nearby(data, me, 3) : []
-    if (!picks.length || !article.isConnected) return
+    if (!picks.length || !article.isConnected || article.dataset.vbShelf) return
     article.after(doorCards(data, picks, me, "Nearby notes"))
   }
 
@@ -2528,9 +2528,97 @@
       )
       part("vb-card-title", data[s].title)
       part("vb-card-desc", plain(data[s].description))
+      // a note's cover (cover.ts) heads its card, under the room's lintel
+      const cover = data[s].cover
+      if (cover) {
+        const img = document.createElement("img")
+        img.className = "vb-card-pic"
+        img.src = /^https?:/.test(cover) ? cover : "/" + cover
+        img.alt = ""
+        img.loading = "lazy"
+        if (data[s].coverBy) img.title = data[s].coverBy
+        a.prepend(img)
+        a.classList.add("vb-card-has-pic")
+      }
       nav.append(a)
     }
     return nav
+  }
+
+  // a folder page whose notes carry covers shows them as a shelf of picture
+  // cards under the folder note's own text; the listing (and its category
+  // guests, which initFolderAssets has appended by now) says who is in it
+  async function initCoverShelf() {
+    const article = document.querySelector(".center > .popover-hint > article")
+    const slug = document.body.dataset.slug || ""
+    if (!article || !slug.endsWith("/index") || article.dataset.vbCovers) return
+    article.dataset.vbCovers = "1"
+    let data
+    try {
+      data = await loadIndex()
+    } catch (e) {
+      return
+    }
+    const slugs = [...document.querySelectorAll(".page-listing a.internal")]
+      .map((a) => decodeURIComponent(new URL(a.href).pathname).replace(/^\/|\/$/g, ""))
+      .filter((s, i, all) => data[s]?.cover && all.indexOf(s) === i)
+    if (!slugs.length || !article.isConnected) return
+    const shelf = doorCards(data, slugs, slug, "On the shelf")
+    shelf.classList.add("vb-cover-shelf")
+    article.append(shelf)
+    // the shelf is this page's way on: Walk on would repeat its own cards.
+    // initNearby may have landed first, or land later and read the flag
+    article.dataset.vbShelf = "1"
+    article.parentElement?.querySelectorAll(":scope > .vb-nearby").forEach((n) => n.remove())
+  }
+
+  // a gallery (gatherImages.ts) opens a picture full size in a dialog; arrows
+  // and swipes walk the set, Escape or a click outside the picture closes it
+  function initGallery() {
+    if (window.vbGallery) return
+    window.vbGallery = true
+    const dlg = document.createElement("dialog")
+    dlg.className = "vb-lightbox"
+    dlg.innerHTML =
+      '<img alt="">' +
+      '<button class="vb-lb-prev" aria-label="Previous picture">‹</button>' +
+      '<button class="vb-lb-next" aria-label="Next picture">›</button>' +
+      '<button class="vb-lb-close" aria-label="Close">×</button>' +
+      '<p class="vb-lb-count" aria-live="polite"></p>'
+    const big = dlg.querySelector("img")
+    let set = []
+    let at = 0
+    const show = (i) => {
+      at = (i + set.length) % set.length
+      big.src = set[at].currentSrc || set[at].src
+      big.alt = set[at].alt
+      dlg.querySelector(".vb-lb-count").textContent = at + 1 + " / " + set.length
+    }
+    dlg.querySelector(".vb-lb-prev").onclick = () => show(at - 1)
+    dlg.querySelector(".vb-lb-next").onclick = () => show(at + 1)
+    dlg.querySelector(".vb-lb-close").onclick = () => dlg.close()
+    // the dialog box is the whole screen; only a click on the bare backdrop closes
+    dlg.addEventListener("click", (e) => e.target === dlg && dlg.close())
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") show(at - 1)
+      else if (e.key === "ArrowRight") show(at + 1)
+    })
+    let x0 = null
+    dlg.addEventListener("touchstart", (e) => (x0 = e.touches[0].clientX), { passive: true })
+    dlg.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - x0
+      if (x0 !== null && Math.abs(dx) > 50) show(dx < 0 ? at + 1 : at - 1)
+      x0 = null
+    })
+    document.body.append(dlg)
+    document.addEventListener("click", (e) => {
+      const img = e.target.closest?.(".gallery img")
+      // a hover preview's gallery is only a glimpse; the page itself opens it
+      if (!img || img.closest(".popover")) return
+      set = [...img.closest(".gallery").querySelectorAll("img")]
+      show(set.indexOf(img))
+      dlg.showModal()
+    })
   }
 
   // explorer width: drag grip on the sidebar's right edge sets --sidebar-w
@@ -2985,7 +3073,8 @@
       initRooms()
       initRandomNote()
       initAudio()
-      initFolderAssets()
+      initFolderAssets().then(initCoverShelf)
+      initGallery()
       initWorkCards()
       initNearby()
     })
@@ -3014,7 +3103,8 @@
   initRooms()
   initRandomNote()
   initAudio()
-  initFolderAssets()
+  initFolderAssets().then(initCoverShelf)
+  initGallery()
   initWorkCards()
   initNearby()
 })()
