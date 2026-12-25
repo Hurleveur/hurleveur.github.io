@@ -2492,7 +2492,7 @@
       return
     }
     const picks = data[me] ? nearby(data, me, 3) : []
-    if (!picks.length || !article.isConnected) return
+    if (!picks.length || !article.isConnected || article.dataset.vbShelf) return
     article.after(doorCards(data, picks, me, "Nearby notes"))
   }
 
@@ -2566,6 +2566,10 @@
     const shelf = doorCards(data, slugs, slug, "On the shelf")
     shelf.classList.add("vb-cover-shelf")
     article.append(shelf)
+    // the shelf is this page's way on: Walk on would repeat its own cards.
+    // initNearby may have landed first, or land later and read the flag
+    article.dataset.vbShelf = "1"
+    article.parentElement?.querySelectorAll(":scope > .vb-nearby").forEach((n) => n.remove())
   }
 
   // a gallery (gatherImages.ts) opens a picture full size in a dialog; arrows

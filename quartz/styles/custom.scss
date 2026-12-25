@@ -388,6 +388,9 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
 .vb-card .vb-card-pic {
   display: block;
   width: calc(100% + 2rem);
+  // base.scss caps every img at 100% and rounds it; a full-bleed picture is neither
+  max-width: none;
+  border-radius: 0;
   margin: -0.9rem -1rem 0.5rem;
   aspect-ratio: 16 / 9;
   object-fit: cover;
