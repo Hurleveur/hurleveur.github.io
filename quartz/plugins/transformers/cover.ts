@@ -71,7 +71,8 @@ export const Cover: QuartzTransformerPlugin = () => ({
             {
               type: "element",
               tagName: "img",
-              properties: { src, alt: "", decoding: "async", title: credit },
+              // no title: the browser tooltip would repeat the caption
+              properties: { src, alt: "", decoding: "async" },
               children: [],
             },
           ],

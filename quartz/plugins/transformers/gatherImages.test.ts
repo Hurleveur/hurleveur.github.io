@@ -112,11 +112,11 @@ describe("Cover figure", () => {
     }
   }
 
-  test("a credited cover carries it on the figure and the image, as no text", () => {
+  test("a credited cover carries it on the figure only, as no text", () => {
     const { fig, data } = draw({ cover: "[[c.webp]]", "cover-by": " Drawn by a local AI " })
     assert.equal(fig?.properties.dataBy, "Drawn by a local AI")
     const img = fig!.children[0] as Element
-    assert.equal(img.properties.title, "Drawn by a local AI")
+    assert.equal(img.properties.title, undefined)
     assert.equal(fig!.children.length, 1)
     assert.equal(data.cover, "shared/tv/attachments/c.webp")
     assert.equal(data.coverBy, "Drawn by a local AI")
