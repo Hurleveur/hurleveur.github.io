@@ -1,45 +1,144 @@
 #!/usr/bin/env python3
-"""Draw a cover picture for each note of a vault folder on the local image model.
+"""Draw a cover picture for each note of a vault shelf on the local image model.
 
     HAI_IMAGE_DOOR=https://<door>/v1/images/generations \
-    scripts/covers.py ~/Documents/private/Shared/TV [--redo NOTE ...]
+    scripts/covers.py "Shared/TV" "Library" [--limit N] [--plan] [--redo NOTE ...]
 
-The folder's `Attachments/covers.json` holds the prompts: {"style": "...",
-"notes": {"Note name": "scene"}}. The prompts live in the vault, not in this
-public repo, because private notes are named in them. For each note without a
-cover file the script asks the Tiiny (through the HAI door) for a picture,
-saves `Attachments/cover-<note>.webp`, sets the note's `cover:` frontmatter
-to that file and `cover-by:` to the credit line. The site renders `cover:` (quartz/plugins/transformers/cover.ts).
+A shelf is a vault folder: its own notes, plus every note elsewhere whose
+`categories:` names it (as the site lists them). The folder note and any
+note with "template" in its name are left out, and so is a note whose
+`cover:` is a picture of its own (a photo, a URL): only covers this script
+drew are ever replaced.
+
+The shelf's `Attachments/covers.json` holds the prompts: {"style": "...",
+"notes": {"Note name": "scene"}}. They live in the vault, not in this public
+repo, because private notes are named in them. A note with no scene gets one
+written by the chat model already loaded on the box (never one it would have
+to load); with none loaded it waits for a later run. For each note without
+its cover file the script draws `Attachments/cover-<note>.webp` and sets the
+note's `cover:` and `cover-by:` frontmatter, which the site renders
+(quartz/plugins/transformers/cover.ts). Before it changes any note it writes
+the run's line in the vault's ledger, `Agent Log/log.md`.
 """
 
-import argparse, base64, json, os, re, sys, urllib.request
+import argparse, base64, datetime, fcntl, json, os, re, sys, urllib.request
 from io import BytesIO
 from pathlib import Path
 
+import yaml
 from PIL import Image
 
 SIZE = "1024x576"
-# shown under the picture on hover (cover.ts), so a reader knows it is not a still from the film
+# shown under the picture on hover (cover.ts), so a reader knows it is not a still or the book's real cover
 CREDIT = "Drawn by a local AI (Z-Image-Turbo), run on my own machine"
+# the hall every picture is set in: a new shelf starts from it, then its covers.json is the one to edit
+STYLE = (
+    "Set inside a vast white Carrara marble rotunda with a coffered dome and an open oculus, the same hall "
+    "throughout. Photorealistic cinematic still, wide shot, soft daylight, muted palette of white marble with "
+    "the scene's own light. Any person is seen from behind or in silhouette, face never visible, not a "
+    "recognisable actor. No text, no letters, no logos."
+)
+LEDGER = "Agent Log/log.md"
 
 
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def draw(prompt: str) -> Image.Image:
+def door() -> str:
     # the door's address names the owner's tailnet, so it stays out of this public repo
-    door = os.environ.get("HAI_IMAGE_DOOR")
-    if not door:
+    url = os.environ.get("HAI_IMAGE_DOOR")
+    if not url:
         raise SystemExit("set HAI_IMAGE_DOOR to the door's /v1/images/generations URL")
-    req = urllib.request.Request(
-        door,
-        data=json.dumps({"prompt": prompt, "size": SIZE, "n": 1}).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    d = json.load(urllib.request.urlopen(req, timeout=900))["data"][0]
+    return url
+
+
+def post(url: str, body: dict, timeout: int) -> dict:
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=timeout))
+
+
+def draw(prompt: str) -> Image.Image:
+    d = post(door(), {"prompt": prompt, "size": SIZE, "n": 1}, 900)["data"][0]
     raw = base64.b64decode(d["b64_json"]) if "b64_json" in d else urllib.request.urlopen(d["url"]).read()
     return Image.open(BytesIO(raw)).convert("RGB")
+
+
+def loaded_chat_model() -> str | None:
+    """The box's chat model that is already running, or None: a run never makes the box load one."""
+    base = door().split("/v1/")[0]
+    for m in json.load(urllib.request.urlopen(base + "/v1/models", timeout=30)).get("data", []):
+        box = m.get("pronis_box") or {}
+        if box.get("loaded") and box.get("chat"):
+            return m["id"]
+    return None
+
+
+def clean_scene(reply: str) -> str:
+    """The model's reply cut to the scene: no reasoning block, quotes or label."""
+    s = re.sub(r"<think>.*?</think>", "", reply, flags=re.S).strip()
+    s = re.sub(r"^(scene|prompt)\s*:\s*", "", s, flags=re.I).strip().strip('"“”').strip()
+    return " ".join(s.split())
+
+
+def write_scene(model: str, title: str, body: str, examples: dict) -> str:
+    shown = "\n".join(f"- {n}: {s}" for n, s in list(examples.items())[:4])
+    ask = (
+        "You write one scene for an image model that draws a cover picture for a note in a personal library. "
+        f"Every picture shares this setting: {STYLE}\n\nScenes already written for other notes:\n{shown}\n\n"
+        f'Write the scene for the note titled "{title}". Its opening:\n{body[:2000]}\n\n'
+        "One or two sentences, about 40 words, describing what stands in the hall: objects, light and at most "
+        "one figure, evoking what the work is about. Never the work's real cover, no writing of any kind, no "
+        "faces. Reply with the scene only."
+    )
+    reply = post(
+        door().split("/v1/")[0] + "/v1/chat/completions",
+        {"model": model, "messages": [{"role": "user", "content": ask}], "max_tokens": 1500, "temperature": 0.7},
+        600,
+    )["choices"][0]["message"]["content"]
+    scene = clean_scene(reply)
+    if not 40 <= len(scene) <= 600:
+        raise ValueError(f"unusable scene for {title}: {scene[:80]!r}")
+    return scene
+
+
+def split_note(text: str) -> tuple[dict, str]:
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    if not m:
+        return {}, text
+    try:
+        fm = yaml.safe_load(m.group(1))
+    except yaml.YAMLError:
+        fm = None
+    return (fm if isinstance(fm, dict) else {}), text[m.end():]
+
+
+def category_names(cats) -> set[str]:
+    """`categories:` values as folder names: "[[Shared/Clippings/Clippings|Clippings]]" is Clippings."""
+    if isinstance(cats, str):
+        cats = [cats]
+    names = set()
+    for c in cats or []:
+        if isinstance(c, str):
+            names.add(c.strip().strip("[]").split("|")[0].split("/")[-1].strip())
+    return names
+
+
+def members(vault: Path, shelf: Path) -> list[Path]:
+    """The shelf's notes as the site shows them: its own, then guests that name it in `categories:`."""
+    found = set(shelf.glob("*.md"))
+    for p in vault.rglob("*.md"):
+        if any(part.startswith(".") for part in p.relative_to(vault).parts):
+            continue
+        if shelf.name in category_names(split_note(p.read_text(errors="replace"))[0].get("categories")):
+            found.add(p)
+    return sorted(p for p in found if p.stem != shelf.name and "template" not in p.stem.lower())
+
+
+def write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
 
 
 def set_key(note: Path, key: str, value: str) -> None:
@@ -60,28 +159,109 @@ def set_key(note: Path, key: str, value: str) -> None:
             break
     else:
         lines.append(line)
-    note.write_text("---\n" + "\n".join(lines) + "\n---\n" + text[m.end():])
+    write_atomic(note, "---\n" + "\n".join(lines) + "\n---\n" + text[m.end():])
+
+
+def own_cover(fm: dict, file: str) -> bool:
+    """True when the note has no cover, or the one this script draws for it."""
+    cover = fm.get("cover")
+    return not cover or str(cover).strip() == f"[[{file}]]"
+
+
+def ledger(vault: Path, entry: str) -> None:
+    """Add the run's entry at the top of the ledger (newest first), before any note changes."""
+    path = vault / LEDGER
+    text = path.read_text()
+    head = "# Vault Update Log\n"
+    if head not in text:
+        raise SystemExit(f"{LEDGER}: no '{head.strip()}' heading to write under")
+    write_atomic(path, text.replace(head, head + "\n" + entry, 1))
+
+
+def plan(vault: Path, shelves: list[Path], redo: set[str]) -> list[tuple[Path, Path, dict, str]]:
+    """(shelf, note, its frontmatter, cover file) for every note that gets a picture this run."""
+    todo = []
+    for shelf in shelves:
+        for note in members(vault, shelf):
+            fm = split_note(note.read_text(errors="replace"))[0]
+            file = f"cover-{slug(note.stem)}.webp"
+            if not own_cover(fm, file):
+                print(f"keep {note.stem}: it has its own cover", file=sys.stderr)
+                continue
+            done = (shelf / "Attachments" / file).exists() and fm.get("cover-by") == CREDIT
+            if not done or note.stem in redo:
+                todo.append((shelf, note, fm, file))
+    # published notes first: they are the ones the site shows
+    return sorted(todo, key=lambda t: t[2].get("publish") is not True)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("folder", type=Path)
+    ap.add_argument("shelves", nargs="+", help="vault folders, relative to --vault")
+    ap.add_argument("--vault", type=Path, default=Path("~/Documents/private").expanduser())
+    ap.add_argument("--limit", type=int, default=30, help="most pictures one run draws (about 100 s each)")
+    ap.add_argument("--plan", action="store_true", help="list what would be drawn and stop")
     ap.add_argument("--redo", nargs="*", default=[], help="notes to draw again")
     args = ap.parse_args()
-    spec = json.loads((args.folder / "Attachments" / "covers.json").read_text())
-    for name, scene in spec["notes"].items():
-        note = args.folder / f"{name}.md"
-        if not note.exists():
-            print(f"skip {name}: no such note", file=sys.stderr)
-            continue
-        file = f"cover-{slug(name)}.webp"
-        out = args.folder / "Attachments" / file
-        if not out.exists() or name in args.redo:
-            print(f"drawing {name} …", flush=True)
-            draw(f"{scene} {spec['style']}").save(out, "WEBP", quality=84, method=6)
+    shelves = [args.vault / s for s in args.shelves]
+    for shelf in shelves:
+        if not shelf.is_dir():
+            raise SystemExit(f"{shelf}: no such folder")
+
+    # the job and a hand run would draw the same notes twice and both write the ledger
+    lock = open(Path("~/.cache/loci-covers.lock").expanduser(), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("another covers run is drawing; this one stops")
+
+    todo = plan(args.vault, shelves, set(args.redo))
+    if args.plan:
+        for shelf, note, _, file in todo:
+            print(f"{shelf.name}: {note.relative_to(args.vault)} -> {file}")
+        return
+    specs = {}
+    for shelf in shelves:
+        f = shelf / "Attachments" / "covers.json"
+        specs[shelf] = json.loads(f.read_text()) if f.exists() else {"style": STYLE, "notes": {}}
+
+    model = None
+    if any(note.stem not in specs[shelf]["notes"] for shelf, note, _, _ in todo):
+        model = loaded_chat_model()
+        if not model:
+            print("no chat model loaded on the box: notes with no scene wait for a later run", file=sys.stderr)
+    ready = [t for t in todo if t[1].stem in specs[t[0]]["notes"] or model][: args.limit]
+    if not ready:
+        print("nothing to draw")
+        return
+
+    names = ", ".join(f"[[{note.stem}]]" for _, note, _, _ in ready)
+    ledger(args.vault, (
+        f"## {datetime.date.today()} — Covers drawn by the covers job\n\n"
+        f"* **Update (bulk, {len(ready)} notes, in this order; a run cut short leaves the rest for the next)**: "
+        f"frontmatter `cover:` set to `\"[[cover-<note>.webp]]\"` and `cover-by:` to the credit line by "
+        f"`loci/scripts/covers.py`, picture saved in the shelf's `Attachments/`; scenes the box's chat model "
+        f"writes are added to the shelf's `covers.json`. No other line touched. {names}\n\n"
+    ))
+
+    for shelf, note, _, file in ready:
+        att = shelf / "Attachments"
+        att.mkdir(exist_ok=True)
+        spec = specs[shelf]
+        if note.stem not in spec["notes"] and model:
+            body = split_note(note.read_text(errors="replace"))[1]
+            try:
+                spec["notes"][note.stem] = write_scene(model, note.stem, body, spec["notes"])
+            except (ValueError, KeyError, OSError) as e:
+                print(f"skip {note.stem}: {e}", file=sys.stderr)
+                continue
+            write_atomic(att / "covers.json", json.dumps(spec, ensure_ascii=False, indent=2) + "\n")
+            print(f"scene {note.stem}: {spec['notes'][note.stem]}", flush=True)
+        print(f"drawing {note.stem} …", flush=True)
+        draw(f"{spec['notes'][note.stem]} {spec['style']}").save(att / file, "WEBP", quality=84, method=6)
         set_key(note, "cover", f"[[{file}]]")
         set_key(note, "cover-by", CREDIT)
-        print(f"ok {name} -> {file}", flush=True)
+        print(f"ok {note.stem} -> {file}", flush=True)
 
 
 if __name__ == "__main__":

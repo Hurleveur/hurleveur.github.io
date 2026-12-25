@@ -3,7 +3,7 @@
 import tempfile
 from pathlib import Path
 
-from covers import set_key, slug
+from covers import CREDIT, category_names, clean_scene, ledger, members, own_cover, plan, set_key, slug
 
 CASES = {
     # key present and empty (the TV template), a block list under it, a URL, absent
@@ -30,4 +30,48 @@ with tempfile.TemporaryDirectory() as d:
 
 assert slug("Hackers (1995)") == "hackers-1995"
 assert slug("The gods must be crazy") == "the-gods-must-be-crazy"
+
+# category values as the vault writes them, each naming its folder by the last segment
+assert category_names(["[[Library]]", "[[Shared/Clippings/Clippings|Clippings]]", " [[TV|shows]] "]) == {"Library", "Clippings", "TV"}
+assert category_names("[[Library]]") == {"Library"} and category_names(None) == set()
+
+# a shelf: own notes and guests, never its folder note, a template, a hidden folder or a sub-folder note
+with tempfile.TemporaryDirectory() as d:
+    v = Path(d)
+    (v / "Library" / "Sub").mkdir(parents=True)
+    (v / "Work").mkdir()
+    (v / ".trash").mkdir()
+    notes = {
+        "Library/Library.md": "", "Library/template_note.md": 'categories: ["[[Library]]"]',
+        "Library/Circe.md": "publish: false", "Library/Sub/Deep.md": "",
+        "Work/Hooked.md": 'categories:\n  - "[[Library]]"\npublish: true', "Work/Other.md": "",
+        ".trash/Gone.md": 'categories: ["[[Library]]"]',
+        "Library/Wonder tales.md": "cover: IMG_1.jpg",
+    }
+    for rel, fm in notes.items():
+        (v / rel).write_text(f"---\n{fm}\n---\nbody\n")
+    got = [p.relative_to(v).as_posix() for p in members(v, v / "Library")]
+    assert got == ["Library/Circe.md", "Library/Wonder tales.md", "Work/Hooked.md"], got
+
+    # a photo cover is kept; published notes come first; a finished cover is not drawn again
+    todo = [(t[1].stem, t[3]) for t in plan(v, [v / "Library"], set())]
+    assert todo == [("Hooked", "cover-hooked.webp"), ("Circe", "cover-circe.webp")], todo
+    (v / "Library" / "Attachments").mkdir()
+    (v / "Library" / "Attachments" / "cover-circe.webp").write_bytes(b"x")
+    set_key(v / "Library/Circe.md", "cover", "[[cover-circe.webp]]")
+    set_key(v / "Library/Circe.md", "cover-by", CREDIT)
+    assert [t[1].stem for t in plan(v, [v / "Library"], set())] == ["Hooked"]
+    assert [t[1].stem for t in plan(v, [v / "Library"], {"Circe"})] == ["Hooked", "Circe"]
+
+    # the ledger entry goes on top, under its heading, the older ones kept
+    (v / "Agent Log").mkdir()
+    (v / "Agent Log/log.md").write_text("---\npublish: false\n---\n# Vault Update Log\n\n## old\n")
+    ledger(v, "## new\n\n")
+    assert (v / "Agent Log/log.md").read_text().endswith("# Vault Update Log\n\n## new\n\n\n## old\n")
+
+assert own_cover({}, "cover-a.webp") and own_cover({"cover": "[[cover-a.webp]]"}, "cover-a.webp")
+assert not own_cover({"cover": "https://x/y.jpg"}, "cover-a.webp")
+
+# a model reply with its reasoning, a label and quotes comes back as the scene alone
+assert clean_scene('<think>hm\nok</think>\nScene: "A loom of light\n stands."') == "A loom of light stands."
 print("ok")
