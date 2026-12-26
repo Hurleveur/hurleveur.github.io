@@ -154,7 +154,7 @@ plugins:
       enableRSS: true
   - source: github:quartz-community/favicon
     enabled: true
-  - source: github:quartz-community/og-image
+  - source: ./local-plugins/og-image # patched: keeps each page's share picture in quartz/.quartz-cache/og-image and draws it again only when the page's title, description, date or tags change
     enabled: true
   - source: github:quartz-community/cname
     enabled: true
