@@ -201,6 +201,15 @@ A note's `cover:` frontmatter (`"[[file.webp]]"`, a vault path or a URL) is its 
 - Two shelves share a folder name (`Travel/Poems`, `Women/Poems`), so their poems carry no `categories:`: a category names a folder by its last segment and would put each folder's poems on the other's shelf.
 - The Pronis Background job `covers` (this box's `jobs.local.toml`, which also holds `HAI_IMAGE_DOOR`) runs it for `Shared/TV`, `Library`, `Travel/Poems`, `Women/Poems` (private) and `Travel/Moments`, up to 30 a run; a new shelf is one more argument in its command. Each run writes its ledger entry in the vault before touching a note, and a lock file keeps a hand run from overlapping it.
 
+## Properties: the props job
+
+`scripts/props.py <folder> …` fills a vault note's empty frontmatter facts from the public record: a book (`isbn`/`pages` keys) from Open Library, a film or series (`director`/`imdbId`/`cast`) from Wikidata, a clipping (an http `url`) from its own page. The Pronis Background job `props` runs it daily for `Library`, `Shared/TV` and `Shared/Clippings` (sub-folders and category guests included); a new folder is one more argument.
+
+- It writes only empty keys, re-read just before each write, and only the facts listed at the top of the script; the owner's keys (rating, last, via, created, tags, topics, a book's genre) are never in those lists. A note in the folder may gain a key its folder's template lists; a guest only has its own keys filled.
+- When several works share the name, the box's already-loaded chat model reads the note and picks one, or none for a note about a whole franchise (Star Trek); with no model it takes a work only when it is three times better known (Wikipedia languages, Open Library editions). An unsure note is skipped and named in the output.
+- `--plan` lists the gaps and sends nothing out; `--dry` looks everything up and writes nothing. The run's ledger entry lists every value before any note changes.
+- Wikidata keeps many names under the `mul` language, not `en`: a label read with `languages=en` alone comes back empty, which once hid The Matrix and Fight Club from every search.
+
 ## The Work room's showcase
 
 `/work` opens on a portfolio block written as raw HTML at the top of `Work/Work.md` in the vault, the Library's pattern; its styles are `quartz/styles/work.scss`, pulled into `custom.scss` with `@use`.

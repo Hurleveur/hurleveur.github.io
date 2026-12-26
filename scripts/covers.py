@@ -209,16 +209,16 @@ def write_atomic(path: Path, text: str) -> None:
     tmp.replace(path)
 
 
-def set_key(note: Path, key: str, value: str) -> None:
-    """Write `key:` in the note's frontmatter, touching no other line."""
+def set_key(note: Path, key: str, value: str, raw: bool = False) -> None:
+    """Write `key:` in the note's frontmatter, touching no other line. `raw` takes the value as YAML text."""
+    line = (f"{key}:{value}" if value.startswith("\n") else f"{key}: {value}") if raw else f'{key}: "{value}"'
     text = note.read_text()
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not m:
         # a note written without properties (Obsidian lets it) gets a block of its own
-        write_atomic(note, f'---\n{key}: "{value}"\n---\n' + text)
+        write_atomic(note, f"---\n{line}\n---\n" + text)
         return
     lines = m.group(1).split("\n")
-    line = f'{key}: "{value}"'
     for i, l in enumerate(lines):
         if l.startswith(key + ":"):
             # a list or block value under the old key goes with it
