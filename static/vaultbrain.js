@@ -1866,7 +1866,8 @@
       a.className = toRead ? "spine internal to-read" : "spine internal"
       a.href = "/" + slug
       const t = title || slug
-      a.textContent = t.length > 42 ? t.slice(0, 40) + "…" : t
+      // no spine taller than "The Laws of Human Nature" (24 chars)
+      a.textContent = t.length > 26 ? t.slice(0, 24).trimEnd() + "…" : t
       a.title = toRead ? `${t} (to read)` : t
       // same subject -> same cloth color; no subject -> fall back to slug hash
       a.style.setProperty("--cloth", CLOTHS[clothHash(topic || slug)])

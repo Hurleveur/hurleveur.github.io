@@ -1,9 +1,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"><url>
+    <loc>https://hurleveur.github.io/agent-log/poems-before-split/travel-poems</loc>
+    <lastmod>2026-12-25T16:32:27.399Z</lastmod>
+  </url><url>
     <loc>https://hurleveur.github.io/alignment/a-story-is-a-deal</loc>
     <lastmod>2026-07-03T22:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/alignment/ai-and-open-source</loc>
-    <lastmod>2026-09-17T09:46:25.128Z</lastmod>
+    <lastmod>2026-12-25T20:20:48.359Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/alignment/ai-and-thinking</loc>
     <lastmod>2026-12-06T16:46:22.698Z</lastmod>
@@ -24,7 +27,7 @@
     <lastmod>2026-09-06T15:57:33.321Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/alignment/i-think-ai-is-the-most-pressing-issue-of-our-time</loc>
-    <lastmod>2026-12-07T16:32:50.946Z</lastmod>
+    <lastmod>2026-12-25T20:20:48.380Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/alignment/les-forces-de-la-vie</loc>
     <lastmod>2026-06-22T22:00:00.000Z</lastmod>
@@ -104,15 +107,6 @@
     <loc>https://hurleveur.github.io/alignment/de-google</loc>
     <lastmod>2026-08-25T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/alignment/guardians-of-knowledge</loc>
-    <lastmod>2026-12-07T16:37:08.029Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/alignment/if-you-believe-you-make-sense,-you-don't</loc>
-    <lastmod>2026-09-06T15:57:33.354Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/alignment/why-you-should-write</loc>
-    <lastmod>2026-10-04T16:25:07.618Z</lastmod>
-  </url><url>
     <loc>https://hurleveur.github.io/chakras</loc>
     <lastmod>2026-10-24T17:19:21.344Z</lastmod>
   </url><url>
@@ -122,8 +116,20 @@
     <loc>https://hurleveur.github.io/friends/emergence</loc>
     <lastmod>2026-08-03T12:50:55.044Z</lastmod>
   </url><url>
+    <loc>https://hurleveur.github.io/friends/energies</loc>
+    <lastmod>2026-12-26T11:04:53.171Z</lastmod>
+  </url><url>
     <loc>https://hurleveur.github.io/friends/</loc>
     <lastmod>2026-11-09T19:27:44.127Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/friends/how-to-know-what-to-commit-to</loc>
+    <lastmod>2026-12-26T11:07:45.175Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/friends/judgment</loc>
+    <lastmod>2026-12-26T11:04:39.703Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/friends/long-term</loc>
+    <lastmod>2026-12-26T09:47:07.949Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/friends/networking</loc>
     <lastmod>2026-12-13T20:08:23.664Z</lastmod>
@@ -146,6 +152,12 @@
     <loc>https://hurleveur.github.io/friends/friends-against-entropy</loc>
     <lastmod>2026-08-03T12:50:55.074Z</lastmod>
   </url><url>
+    <loc>https://hurleveur.github.io/friends/guardians-of-knowledge</loc>
+    <lastmod>2026-12-26T11:05:16.295Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/friends/if-you-believe-you-make-sense,-you-don't</loc>
+    <lastmod>2026-09-06T15:57:33.354Z</lastmod>
+  </url><url>
     <loc>https://hurleveur.github.io/friends/observe</loc>
     <lastmod>2026-08-03T13:19:23.988Z</lastmod>
   </url><url>
@@ -159,13 +171,16 @@
     <lastmod>2026-08-03T12:50:55.074Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/friends/short-term</loc>
-    <lastmod>2026-08-03T12:50:55.074Z</lastmod>
+    <lastmod>2026-12-25T19:26:25.709Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/friends/strangers-full-lives</loc>
     <lastmod>2026-09-26T11:01:45.558Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/friends/unknown-friends</loc>
     <lastmod>2026-08-03T12:50:55.074Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/friends/why-you-should-write</loc>
+    <lastmod>2026-10-04T16:25:07.619Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/1984</loc>
     <lastmod>2026-12-25T11:38:22.706Z</lastmod>
@@ -183,7 +198,7 @@
     <lastmod>2026-12-25T11:48:22.475Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/caesar</loc>
-    <lastmod>2026-12-25T11:49:22.039Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.728Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/careless-people</loc>
     <lastmod>2026-12-25T12:58:28.834Z</lastmod>
@@ -192,7 +207,7 @@
     <lastmod>2026-12-25T11:39:22.900Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/comment-vivre-lorsqu'on-ne-croit-a-rien</loc>
-    <lastmod>2026-12-25T11:51:21.363Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.731Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/decouverte-de-l'islam</loc>
     <lastmod>2026-12-25T11:52:21.741Z</lastmod>
@@ -219,7 +234,7 @@
     <lastmod>2025-02-27T23:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/la-civilisation-du-poisson-rouge</loc>
-    <lastmod>2026-12-25T12:00:20.337Z</lastmod>
+    <lastmod>2026-12-26T09:45:41.276Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/</loc>
     <lastmod>2026-12-06T17:59:51.286Z</lastmod>
@@ -228,22 +243,22 @@
     <lastmod>2026-06-18T22:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/making-it-so</loc>
-    <lastmod>2026-12-25T13:03:10.922Z</lastmod>
+    <lastmod>2026-12-25T13:54:39.297Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/meditations</loc>
-    <lastmod>2026-12-25T11:40:22.268Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.734Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/metaphors-we-live-by</loc>
     <lastmod>2026-12-25T12:03:18.904Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/misbelief-what-makes-rational-people-believe-irrational-things</loc>
-    <lastmod>2026-12-25T12:04:18.488Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.739Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/models-attract-women-through-honesty</loc>
-    <lastmod>2026-12-25T12:05:17.585Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.742Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/moonwalking-with-einstein-the-art-and-science-of-remembering</loc>
-    <lastmod>2026-12-25T12:06:17.131Z</lastmod>
+    <lastmod>2026-12-25T20:20:48.383Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/never-split-the-difference</loc>
     <lastmod>2026-12-25T12:07:17.539Z</lastmod>
@@ -252,7 +267,7 @@
     <lastmod>2026-12-25T12:08:16.862Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/petit-trait%C3%A9-de-manipulation-%C3%A0-l'usage-des-honn%C3%AAtes-gens</loc>
-    <lastmod>2026-12-25T12:09:16.586Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.749Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/prakriti-your-ayurvedic-constitution</loc>
     <lastmod>2026-12-25T12:10:15.714Z</lastmod>
@@ -261,7 +276,7 @@
     <lastmod>2026-12-25T12:11:15.425Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/quand-on-tombe-amoureux,-on-se-rel%C3%A8ve-attach%C3%A9-(french-edition)</loc>
-    <lastmod>2026-12-25T12:12:15.088Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.752Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/reading-list/</loc>
     <lastmod>2026-12-25T12:13:14.872Z</lastmod>
@@ -273,10 +288,10 @@
     <lastmod>2026-12-25T12:15:14.645Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/the-alchemist</loc>
-    <lastmod>2026-12-25T12:16:14.070Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.756Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/the-art-of-conversation-a-guided-tour-of-a-neglected-pleasure</loc>
-    <lastmod>2026-12-25T12:17:14.723Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.759Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/the-art-of-seduction</loc>
     <lastmod>2026-12-25T12:18:15.048Z</lastmod>
@@ -309,7 +324,7 @@
     <lastmod>2026-12-25T12:27:10.274Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/the-secret</loc>
-    <lastmod>2026-12-25T13:00:29.596Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.763Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/library/the-circle</loc>
     <lastmod>2026-12-25T12:29:11.520Z</lastmod>
@@ -372,7 +387,7 @@
     <lastmod>2026-09-06T15:57:33.420Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/meaning/man-and-his-symbols</loc>
-    <lastmod>2026-12-25T12:32:10.642Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.770Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/meaning/</loc>
     <lastmod>2026-11-09T19:27:44.127Z</lastmod>
@@ -441,7 +456,7 @@
     <lastmod>2026-09-06T15:57:33.431Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/meaning/the-biology-of-transcendence-a-blueprint-of-the-human-spirit</loc>
-    <lastmod>2026-12-25T12:33:10.530Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.778Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/meaning/why-i-write</loc>
     <lastmod>2026-09-06T15:57:33.433Z</lastmod>
@@ -456,7 +471,7 @@
     <lastmod>2026-09-06T15:57:33.434Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/meaning/world-change/theory-of-change</loc>
-    <lastmod>2026-09-16T12:50:04.033Z</lastmod>
+    <lastmod>2026-12-25T20:20:48.466Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/meaning/world-change/unism</loc>
     <lastmod>2026-12-06T15:22:24.447Z</lastmod>
@@ -489,52 +504,61 @@
     <lastmod>2026-09-08T08:25:42.395Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/80000-hours</loc>
-    <lastmod>2026-12-25T12:34:10.652Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/adult-creativity</loc>
-    <lastmod>2026-10-04T22:00:00.000Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/certainty</loc>
-    <lastmod>2026-09-29T22:00:00.000Z</lastmod>
+    <lastmod>2026-12-25T20:20:48.358Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/clippings/</loc>
-    <lastmod>2026-12-06T17:59:51.288Z</lastmod>
+    <lastmod>2026-12-25T20:22:10.821Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/consultant-101</loc>
-    <lastmod>2026-10-23T22:00:00.000Z</lastmod>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/adult-creativity</loc>
+    <lastmod>2026-10-04T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/deep-work</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/certainty</loc>
+    <lastmod>2026-09-29T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/deep-work</loc>
     <lastmod>2026-07-22T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/discipline</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/discipline</loc>
     <lastmod>2026-08-02T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/documentation</loc>
-    <lastmod>2026-07-24T22:00:00.000Z</lastmod>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/emotional-awareness</loc>
+    <lastmod>2026-12-25T20:20:48.349Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/effective-altruism</loc>
-    <lastmod>2026-09-30T22:00:00.000Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/emotional-awareness</loc>
-    <lastmod>2026-08-30T11:24:11.655Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/future-and-technology</loc>
-    <lastmod>2026-07-21T22:00:00.000Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/gurus</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/gurus</loc>
     <lastmod>2026-08-05T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/how-money-works</loc>
-    <lastmod>2026-09-17T22:00:00.000Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/idiots</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/idiots</loc>
     <lastmod>2026-08-11T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/kurzgezacht</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/</loc>
+    <lastmod>2026-12-25T20:23:49.624Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/kurzgezacht</loc>
     <lastmod>2026-09-17T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/managing-the-situation</loc>
-    <lastmod>2026-09-09T22:00:00.000Z</lastmod>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/personal-myth</loc>
+    <lastmod>2026-08-03T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/inner-life/raygun-os</loc>
+    <lastmod>2026-07-20T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/love-and-people/</loc>
+    <lastmod>2026-12-25T20:23:49.624Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/love-and-people/the-strait-of-hormuz-is-why-you're-still-single</loc>
+    <lastmod>2026-07-29T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/love-and-people/why-are-we-rejecting-in-love</loc>
+    <lastmod>2026-08-25T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/making-things/consultant-101</loc>
+    <lastmod>2026-10-23T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/making-things/documentation</loc>
+    <lastmod>2026-07-24T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/making-things/</loc>
+    <lastmod>2026-12-25T20:23:49.624Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/clippings/monty-python</loc>
     <lastmod>2026-09-19T22:00:00.000Z</lastmod>
@@ -542,28 +566,34 @@
     <loc>https://hurleveur.github.io/shared/clippings/nekoweb</loc>
     <lastmod>2026-08-02T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/personal-myth</loc>
-    <lastmod>2026-08-03T22:00:00.000Z</lastmod>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/effective-altruism</loc>
+    <lastmod>2026-09-30T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/raygun-os</loc>
-    <lastmod>2026-07-20T22:00:00.000Z</lastmod>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/future-and-technology</loc>
+    <lastmod>2026-07-21T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/solarpunk-or-cyberpunk</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/how-money-works</loc>
+    <lastmod>2026-09-17T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/managing-the-situation</loc>
+    <lastmod>2026-09-09T22:00:00.000Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/solarpunk-or-cyberpunk</loc>
     <lastmod>2026-09-08T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/the-strait-of-hormuz-is-why-you're-still-single</loc>
-    <lastmod>2026-07-29T22:00:00.000Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/the-commons</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/the-commons</loc>
     <lastmod>2026-09-28T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/this-ai-company-is-ripping-us-off</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/</loc>
+    <lastmod>2026-12-25T20:23:49.624Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/this-ai-company-is-ripping-us-off</loc>
     <lastmod>2026-12-05T23:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/information-and-how-it-evolved-the-ages</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/information-and-how-it-evolved-the-ages</loc>
     <lastmod>2026-08-24T22:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/telegram-boss</loc>
+    <loc>https://hurleveur.github.io/shared/clippings/the-world/telegram-boss</loc>
     <lastmod>2026-08-22T22:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/clippings/verbatim/68-bits-of-unsolicited-advice</loc>
@@ -574,9 +604,6 @@
   </url><url>
     <loc>https://hurleveur.github.io/shared/clippings/verbatim/in-good-hands</loc>
     <lastmod>2023-09-11T22:00:00.000Z</lastmod>
-  </url><url>
-    <loc>https://hurleveur.github.io/shared/clippings/why-are-we-rejecting-in-love</loc>
-    <lastmod>2026-08-25T22:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/computer</loc>
     <lastmod>2026-08-03T12:50:55.086Z</lastmod>
@@ -600,7 +627,7 @@
     <lastmod>2026-10-14T11:46:53.966Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/great-people/</loc>
-    <lastmod>2026-11-06T14:31:19.881Z</lastmod>
+    <lastmod>2026-12-25T14:21:20.967Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/great-people/jean-gionno</loc>
     <lastmod>2026-11-04T21:03:05.500Z</lastmod>
@@ -660,34 +687,34 @@
     <lastmod>2026-11-09T19:27:44.127Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/story-of-ai</loc>
-    <lastmod>2026-12-06T16:46:22.698Z</lastmod>
+    <lastmod>2026-12-25T20:20:48.370Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/blade-runner</loc>
-    <lastmod>2026-12-25T10:07:24.662Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.805Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/elementary</loc>
     <lastmod>2026-10-01T22:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/fantasia</loc>
-    <lastmod>2026-12-25T10:07:24.665Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.842Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/hackers-(1995)</loc>
-    <lastmod>2026-12-25T10:07:24.663Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.856Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/matrix</loc>
-    <lastmod>2026-12-25T10:07:24.662Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.863Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/rick-and-morty</loc>
     <lastmod>2026-07-05T22:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/star-trek</loc>
-    <lastmod>2026-12-25T10:07:24.664Z</lastmod>
+    <lastmod>2026-12-26T09:21:14.205Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/</loc>
     <lastmod>2026-12-25T10:30:09.827Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/the-gods-must-be-crazy</loc>
-    <lastmod>2026-12-25T10:07:24.666Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.878Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/tv/lucifer</loc>
     <lastmod>2026-06-16T22:00:00.000Z</lastmod>
@@ -780,7 +807,7 @@
     <lastmod>2026-10-07T12:31:21.016Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/creative/</loc>
-    <lastmod>2026-10-13T09:12:38.710Z</lastmod>
+    <lastmod>2026-12-25T16:32:39.320Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/i-wish-i-could-show-you-all-the-unique-beauties-in</loc>
     <lastmod>2024-11-16T23:00:00.000Z</lastmod>
@@ -798,31 +825,31 @@
     <lastmod>2025-02-25T23:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/an-evening-like-others</loc>
-    <lastmod>2026-09-08T07:50:58.283Z</lastmod>
+    <lastmod>2026-12-25T20:14:43.440Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/art-world</loc>
-    <lastmod>2026-09-08T07:50:58.318Z</lastmod>
+    <lastmod>2026-12-25T20:15:49.404Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/aye-close-yer-eyes-n-hear-the-seas-song</loc>
     <lastmod>2025-03-07T23:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/game</loc>
-    <lastmod>2026-09-08T07:50:58.348Z</lastmod>
+    <lastmod>2026-12-25T20:17:43.242Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/la-course</loc>
-    <lastmod>2026-09-08T07:50:58.365Z</lastmod>
+    <lastmod>2026-12-25T20:18:42.145Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/lost-in-myself</loc>
-    <lastmod>2026-09-08T07:50:58.378Z</lastmod>
+    <lastmod>2026-12-25T20:19:40.879Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/moment</loc>
-    <lastmod>2026-09-08T07:50:58.388Z</lastmod>
+    <lastmod>2026-12-25T20:20:40.038Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/</loc>
     <lastmod>2026-09-08T08:10:32.631Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/thesis</loc>
-    <lastmod>2026-09-08T07:50:58.421Z</lastmod>
+    <lastmod>2026-12-25T20:21:39.122Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/the-dream</loc>
     <lastmod>2026-11-02T20:17:58.888Z</lastmod>
@@ -831,19 +858,100 @@
     <lastmod>2026-09-08T07:50:58.431Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/the-night-sky</loc>
-    <lastmod>2026-09-30T08:02:44.042Z</lastmod>
+    <lastmod>2026-12-25T20:22:37.721Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/moments/too-much</loc>
-    <lastmod>2026-09-08T07:50:58.463Z</lastmod>
+    <lastmod>2026-12-25T20:23:37.014Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/mountain-pass</loc>
-    <lastmod>2026-10-13T09:12:38.711Z</lastmod>
+    <lastmod>2026-12-25T16:32:39.319Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/namur-hackaton-last-week</loc>
     <lastmod>2025-03-08T23:00:00.000Z</lastmod>
   </url><url>
-    <loc>https://hurleveur.github.io/travel/poems</loc>
-    <lastmod>2026-12-24T15:07:55.970Z</lastmod>
+    <loc>https://hurleveur.github.io/travel/poems/anew-self</loc>
+    <lastmod>2026-12-25T18:00:19.735Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/burden-of-great-birth</loc>
+    <lastmod>2026-12-25T18:00:19.736Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/canvas</loc>
+    <lastmod>2026-12-25T18:00:19.737Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/fate</loc>
+    <lastmod>2026-12-25T18:00:19.738Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/fire-within</loc>
+    <lastmod>2026-12-25T18:00:19.738Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/fuji</loc>
+    <lastmod>2026-12-25T18:00:19.739Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/fullness</loc>
+    <lastmod>2026-12-25T18:00:19.739Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/giant-past</loc>
+    <lastmod>2026-12-25T18:00:19.740Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/greatness</loc>
+    <lastmod>2026-12-25T18:00:19.740Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/greys</loc>
+    <lastmod>2026-12-25T18:00:19.740Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/heart-of-gold</loc>
+    <lastmod>2026-12-25T18:00:19.741Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/le-puit</loc>
+    <lastmod>2026-12-25T18:00:19.741Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/life-(poem)</loc>
+    <lastmod>2026-12-25T18:00:19.741Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/meaning-(poem)</loc>
+    <lastmod>2026-12-25T18:00:19.742Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/on-the-way</loc>
+    <lastmod>2026-12-25T18:00:19.743Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/</loc>
+    <lastmod>2026-12-25T17:58:43.546Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/power</loc>
+    <lastmod>2026-12-25T18:00:19.745Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/red</loc>
+    <lastmod>2026-12-25T18:00:19.746Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/remembrance</loc>
+    <lastmod>2026-12-25T18:00:19.747Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/sun-and-moon</loc>
+    <lastmod>2026-12-25T18:00:19.748Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/the-abyss</loc>
+    <lastmod>2026-12-25T18:00:19.749Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/the-darkness-within</loc>
+    <lastmod>2026-12-25T18:00:19.750Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/the-flame</loc>
+    <lastmod>2026-12-25T18:00:19.750Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/the-red-giant</loc>
+    <lastmod>2026-12-25T18:00:19.751Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/the-sea-of-everything</loc>
+    <lastmod>2026-12-25T18:00:19.752Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/tokyo</loc>
+    <lastmod>2026-12-25T18:00:19.753Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/white-serpent-pass</loc>
+    <lastmod>2026-12-25T18:00:19.753Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/travel/poems/writing-flows</loc>
+    <lastmod>2026-12-25T18:00:19.754Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/travel/secmol</loc>
     <lastmod>2026-08-03T12:50:55.091Z</lastmod>
@@ -867,7 +975,7 @@
     <lastmod>2026-12-06T18:10:59.698Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/guides/ai/ai-for-content</loc>
-    <lastmod>2026-12-15T10:36:10.717Z</lastmod>
+    <lastmod>2026-12-26T11:29:10.685Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/guides/ai/ai-for-learning</loc>
     <lastmod>2026-12-11T18:56:34.983Z</lastmod>
@@ -915,7 +1023,7 @@
     <lastmod>2026-10-04T16:29:28.918Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/hooked</loc>
-    <lastmod>2026-12-25T12:37:09.163Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.797Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/how-this-site-is-built</loc>
     <lastmod>2026-11-23T17:27:12.493Z</lastmod>
@@ -963,7 +1071,7 @@
     <lastmod>2026-07-15T22:00:00.000Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/the-mom-test</loc>
-    <lastmod>2026-12-25T13:01:29.309Z</lastmod>
+    <lastmod>2026-12-26T09:20:33.803Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/the-richest-man-in-babylon</loc>
     <lastmod>2026-12-25T12:41:08.719Z</lastmod>
@@ -972,7 +1080,7 @@
     <lastmod>2026-12-01T12:00:57.319Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/</loc>
-    <lastmod>2026-12-06T18:14:35.411Z</lastmod>
+    <lastmod>2026-12-25T14:52:28.568Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/work/open-source-is-the-base-of-the-world</loc>
     <lastmod>2026-11-27T19:56:03.920Z</lastmod>
@@ -981,116 +1089,122 @@
     <lastmod>2026-11-19T12:02:54.773Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/manual-of-alex</loc>
-    <lastmod>2026-11-20T18:04:24.608Z</lastmod>
+    <lastmod>2026-12-25T20:20:48.364Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/alignment/life-structure/overview.excalidraw</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/agent-log/poems-before-split/</loc>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
+  </url><url>
+    <loc>https://hurleveur.github.io/agent-log/</loc>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/alignment/life-structure/</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/shared/clippings/verbatim/</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/reading</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/opinion</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/idea</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/insight</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/quote</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/important</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/unfinished</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/read</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/value</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/question</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/social-media</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/to-read</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/clippings</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/makeyourmyth</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/connection</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/king</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/arrange</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/emotions</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/0%F0%9F%8C%B2</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/digitaldetox</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/mindfulliving</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/mentalhealth</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/shadow-work</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/ladakh</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/india</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/travel</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/greatness</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/thought</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/modern-society</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/todo</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/dating</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/sales</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url><url>
     <loc>https://hurleveur.github.io/tags/</loc>
-    <lastmod>2026-12-25T13:43:22.962Z</lastmod>
+    <lastmod>2026-12-26T12:14:00.657Z</lastmod>
   </url></urlset>
