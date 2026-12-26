@@ -23806,6 +23806,45 @@ function u3(e2, t2, n2, o2, i2, u4) {
 }
 
 // node_modules/@quartz-community/utils/dist/index.js
+function slugifyFilePath(fp, excludeExt) {
+  fp = stripSlashes(fp);
+  const ext = getFileExtension(fp);
+  const withoutFileExt = fp.replace(new RegExp(ext + "$"), "");
+  const finalExt = [".md", ".html", void 0].includes(ext) ? "" : ext;
+  let slug2 = _sluggify(withoutFileExt);
+  if (endsWith(slug2, "_index")) {
+    slug2 = slug2.replace(/_index$/, "index");
+  }
+  const segments = slug2.split("/");
+  if (segments.length >= 2 && segments[segments.length - 1] === segments[segments.length - 2]) {
+    segments[segments.length - 1] = "index";
+    slug2 = segments.join("/");
+  }
+  return slug2 + (finalExt ?? "");
+}
+function endsWith(s2, suffix) {
+  return s2 === suffix || s2.endsWith("/" + suffix);
+}
+function stripSlashes(s2, onlyStripPrefix) {
+  if (s2.startsWith("/")) {
+    s2 = s2.substring(1);
+  }
+  if (s2.endsWith("/")) {
+    s2 = s2.slice(0, -1);
+  }
+  return s2;
+}
+function getFileExtension(s2) {
+  return s2.match(/\.[A-Za-z0-9]+$/)?.[0];
+}
+function slugifyPath(s2) {
+  return s2.split("/").map(
+    (segment) => segment.replace(/\s/g, "-").replace(/&/g, "-and-").replace(/%/g, "-percent").replace(/\?/g, "").replace(/#/g, "").replace(/[<>:"|*]/g, "").toLowerCase()
+  ).join("/").replace(/\/$/, "");
+}
+function _sluggify(s2) {
+  return slugifyPath(s2);
+}
 function unescapeHTML(html) {
   return html.replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#039;", "'");
 }
@@ -23897,7 +23936,7 @@ var write = async (args) => {
   await fs.writeFile(pathToPage, args.content);
   return pathToPage;
 };
-function getFileExtension(path2) {
+function getFileExtension2(path2) {
   return path2.match(/\.([^./?#]+)(?:[?#]|$)/)?.[1];
 }
 function isAbsoluteURL(url) {
@@ -24290,6 +24329,30 @@ async function processOgImage(ctx, fileData, fonts, fullOptions, cache) {
     ext: ".webp"
   });
 }
+function resolveSocialImage(value, pagePath, allFiles) {
+  const name = value.replace(/^!?\[\[/, "").replace(/\]\]$/, "").split("|")[0].split("#")[0].trim();
+  if (!name) return void 0;
+  const matches = allFiles.filter((f3) => f3 === name || f3.endsWith(`/${name}`));
+  if (matches.length === 0) return void 0;
+  const dir = pagePath ? path.posix.dirname(pagePath) : "";
+  const shared = (f3) => {
+    const a2 = dir.split("/"), b2 = f3.split("/");
+    let n2 = 0;
+    while (n2 < a2.length && a2[n2] === b2[n2]) n2++;
+    return n2;
+  };
+  const best = matches.reduce((x3, y2) => shared(y2) > shared(x3) ? y2 : x3);
+  return slugifyFilePath(best);
+}
+function socialImageUrl(value, pagePath, allFiles, baseUrl) {
+  if (!value) return void 0;
+  if (isAbsoluteURL(value)) return value;
+  const attachment = resolveSocialImage(value, pagePath, allFiles);
+  if (attachment && /\.(avif|gif|jpe?g|png|svg|webp)$/i.test(attachment))
+    return `https://${baseUrl}/${attachment}`;
+  if (/^!?\[\[/.test(value) || attachment) return void 0;
+  return `https://${baseUrl}/static/${value}`;
+}
 async function sweepCache(used) {
   let names;
   try {
@@ -24319,7 +24382,13 @@ var CustomOgImages = (userOpts) => {
       const cache = { fontsKey: fontsKeyOf(fonts), used: /* @__PURE__ */ new Set() };
       for (const [_tree, vfile] of content) {
         const data = vfile.data;
-        if (data.frontmatter?.socialImage !== void 0) continue;
+        if (socialImageUrl(
+          data.frontmatter?.socialImage,
+          data.relativePath,
+          ctx.allFiles,
+          ctx.cfg.configuration.baseUrl ?? ""
+        ))
+          continue;
         yield processOgImage(ctx, data, fonts, fullOptions, cache);
       }
       await sweepCache(cache.used);
@@ -24334,7 +24403,13 @@ var CustomOgImages = (userOpts) => {
       for (const changeEvent of changeEvents) {
         if (!changeEvent.file) continue;
         const data = changeEvent.file.data;
-        if (data.frontmatter?.socialImage !== void 0) continue;
+        if (socialImageUrl(
+          data.frontmatter?.socialImage,
+          data.relativePath,
+          ctx.allFiles,
+          ctx.cfg.configuration.baseUrl ?? ""
+        ))
+          continue;
         if (changeEvent.type === "add" || changeEvent.type === "change") {
           yield processOgImage(ctx, data, fonts, fullOptions, cache);
         }
@@ -24349,14 +24424,16 @@ var CustomOgImages = (userOpts) => {
         additionalHead: [
           (pageData) => {
             const isRealFile = pageData.filePath !== void 0;
-            let userDefinedOgImagePath = pageData.frontmatter?.socialImage;
-            if (userDefinedOgImagePath) {
-              userDefinedOgImagePath = isAbsoluteURL(userDefinedOgImagePath) ? userDefinedOgImagePath : `https://${baseUrl}/static/${userDefinedOgImagePath}`;
-            }
+            const userDefinedOgImagePath = socialImageUrl(
+              pageData.frontmatter?.socialImage,
+              pageData.relativePath,
+              ctx.allFiles,
+              baseUrl
+            );
             const generatedOgImagePath = isRealFile ? `https://${baseUrl}/${pageData.slug}-og-image.webp` : void 0;
             const defaultOgImagePath = `https://${baseUrl}/static/og-image.png`;
             const ogImagePath = userDefinedOgImagePath ?? generatedOgImagePath ?? defaultOgImagePath;
-            const ogImageMimeType = `image/${getFileExtension(ogImagePath) ?? "png"}`;
+            const ogImageMimeType = `image/${getFileExtension2(ogImagePath) ?? "png"}`;
             return /* @__PURE__ */ u3(S2, { children: [
               !userDefinedOgImagePath && /* @__PURE__ */ u3(S2, { children: [
                 /* @__PURE__ */ u3("meta", { property: "og:image:width", content: fullOptions.width.toString() }),

@@ -15,7 +15,7 @@ import type {
   QuartzPluginData,
 } from "@quartz-community/types";
 import { joinSegments } from "@quartz-community/types";
-import { unescapeHTML } from "@quartz-community/utils";
+import { slugifyFilePath, unescapeHTML } from "@quartz-community/utils";
 import { getDate } from "@quartz-community/utils/sort";
 import type { JSX } from "preact";
 import { type ThemeKey } from "@quartz-community/types";
@@ -33,7 +33,12 @@ export const OG_CACHE = path.join(QUARTZ, ".quartz-cache", "og-image");
 const CACHE_VERSION = "1";
 const WEBP_QUALITY = 40;
 
-export function cacheKey(element: unknown, width: number, height: number, fontsKey: string): string {
+export function cacheKey(
+  element: unknown,
+  width: number,
+  height: number,
+  fontsKey: string,
+): string {
   // preact keeps its bookkeeping (ids that grow per render, parent links) under `__` keys
   const tree = JSON.stringify(element, (k, v) =>
     k.startsWith("__") || k === "constructor" ? undefined : v,
@@ -542,6 +547,51 @@ async function processOgImage(
   });
 }
 
+// LOCI PATCH: an Obsidian embed (`[[cover.webp]]`) or a bare file name in `socialImage`/`cover`
+// names a vault attachment; resolve it to that file's published path, nearest to the page first.
+export function resolveSocialImage(
+  value: string,
+  pagePath: string | undefined,
+  allFiles: readonly string[],
+): string | undefined {
+  const name = value
+    .replace(/^!?\[\[/, "")
+    .replace(/\]\]$/, "")
+    .split("|")[0]!
+    .split("#")[0]!
+    .trim();
+  if (!name) return undefined;
+  const matches = allFiles.filter((f) => f === name || f.endsWith(`/${name}`));
+  if (matches.length === 0) return undefined;
+  const dir = pagePath ? path.posix.dirname(pagePath) : "";
+  const shared = (f: string) => {
+    const a = dir.split("/"),
+      b = f.split("/");
+    let n = 0;
+    while (n < a.length && a[n] === b[n]) n++;
+    return n;
+  };
+  const best = matches.reduce((x, y) => (shared(y) > shared(x) ? y : x));
+  return slugifyFilePath(best as FilePath);
+}
+
+// LOCI PATCH: the og:image a page's own picture gives, or undefined when it has none to give: an
+// embed that names no image in the vault (a note linking itself as its cover) gets the drawn picture.
+export function socialImageUrl(
+  value: string | undefined,
+  pagePath: string | undefined,
+  allFiles: readonly string[],
+  baseUrl: string,
+): string | undefined {
+  if (!value) return undefined;
+  if (isAbsoluteURL(value)) return value;
+  const attachment = resolveSocialImage(value, pagePath, allFiles);
+  if (attachment && /\.(avif|gif|jpe?g|png|svg|webp)$/i.test(attachment))
+    return `https://${baseUrl}/${attachment}`;
+  if (/^!?\[\[/.test(value) || attachment) return undefined;
+  return `https://${baseUrl}/static/${value}`;
+}
+
 export async function sweepCache(used: Set<string>): Promise<void> {
   let names: string[];
   try {
@@ -577,7 +627,15 @@ export const CustomOgImages: QuartzEmitterPlugin<Partial<SocialImageOptions>> = 
 
       for (const [_tree, vfile] of content) {
         const data = vfile.data as QuartzPluginData;
-        if (data.frontmatter?.socialImage !== undefined) continue;
+        if (
+          socialImageUrl(
+            data.frontmatter?.socialImage,
+            data.relativePath,
+            ctx.allFiles,
+            ctx.cfg.configuration.baseUrl ?? "",
+          )
+        )
+          continue;
         yield processOgImage(ctx, data, fonts, fullOptions, cache);
       }
       // LOCI PATCH: a full build saw every page, so a cached picture none used is stale
@@ -594,7 +652,15 @@ export const CustomOgImages: QuartzEmitterPlugin<Partial<SocialImageOptions>> = 
       for (const changeEvent of changeEvents) {
         if (!changeEvent.file) continue;
         const data = changeEvent.file.data as QuartzPluginData;
-        if (data.frontmatter?.socialImage !== undefined) continue;
+        if (
+          socialImageUrl(
+            data.frontmatter?.socialImage,
+            data.relativePath,
+            ctx.allFiles,
+            ctx.cfg.configuration.baseUrl ?? "",
+          )
+        )
+          continue;
         if (changeEvent.type === "add" || changeEvent.type === "change") {
           yield processOgImage(ctx, data, fonts, fullOptions, cache);
         }
@@ -610,13 +676,12 @@ export const CustomOgImages: QuartzEmitterPlugin<Partial<SocialImageOptions>> = 
         additionalHead: [
           (pageData: QuartzPluginData) => {
             const isRealFile = pageData.filePath !== undefined;
-            let userDefinedOgImagePath = pageData.frontmatter?.socialImage;
-
-            if (userDefinedOgImagePath) {
-              userDefinedOgImagePath = isAbsoluteURL(userDefinedOgImagePath)
-                ? userDefinedOgImagePath
-                : `https://${baseUrl}/static/${userDefinedOgImagePath}`;
-            }
+            const userDefinedOgImagePath = socialImageUrl(
+              pageData.frontmatter?.socialImage,
+              pageData.relativePath,
+              ctx.allFiles,
+              baseUrl,
+            );
 
             const generatedOgImagePath = isRealFile
               ? `https://${baseUrl}/${pageData.slug!}-og-image.webp`
