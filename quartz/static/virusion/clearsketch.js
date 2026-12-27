@@ -97,6 +97,8 @@ var rate;
 var art = false;
 var cooldown = 10;
 var mute = false;
+var song;
+var playlist = [];
 
 function setup() {
  createCanvas(windowWidth, windowHeight);
@@ -173,9 +175,13 @@ function tickGame() {
 }
 
 function render() {
-	// the songs were other artists' and are not published: the speaker square now mutes the effects
-	for(let sound of [slime, arg, portal, explosion, laser, borg, replication, replicator, dragon, luck])
+	if(!first && !song && !mute)
+		nextSong();
+	// the speaker square covers the effects and the music; the music also waits while the game does
+	for(let sound of [slime, arg, portal, explosion, laser, borg, replication, replicator, dragon, luck, song])
 		if(sound) sound.muted = mute;
+	if(song && !song.ended && song.paused != (pauseActive || first))
+		pauseActive || first ? song.pause() : playSong();
 	window.onresize = function() {
 	clearInterval(timer);
 	timer = setTimeout( function() {
@@ -1143,6 +1149,23 @@ var deadcore = undefined;
 		objects.push(new Objet("HARDCORE"));
 		objects.push(new Objet("MUTING"));
 	}
+}
+
+// Composed for this game by a local AI (scripts/virusion_songs.py): the 2017 songs were other artists'.
+function nextSong() {
+	if(playlist.length == 0)
+		playlist = shuffle(["invasion", "orbite", "pixels", "trou-noir", "hardcore", "assimilation"]);
+	// one element for every song: a phone only lets a player go on by itself once a tap has started it
+	song = song || new Audio();
+	song.src = "song/" + playlist.pop() + ".mp3";
+	song.volume = 0.2;
+	song.onended = nextSong;
+	playSong();
+}
+
+// a browser may refuse until the next tap; render() asks again
+function playSong() {
+	song.play().catch(() => {});
 }
 
 function randomBoss() {
