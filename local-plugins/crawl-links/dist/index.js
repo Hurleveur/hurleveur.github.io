@@ -483,7 +483,7 @@ var CrawlLinks = (userOpts) => {
                   const simple = simplifySlug(full);
                   outgoing.add(simple);
                   node.properties["data-slug"] = full;
-                  if (opts.disableBrokenWikilinks && !ctx.allSlugs.includes(full)) {
+                  if (opts.disableBrokenWikilinks && !full.startsWith("static/") && !ctx.allSlugs.includes(full)) {
                     classes.push("broken");
                     node.properties.className = classes;
                   }

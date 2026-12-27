@@ -156,6 +156,14 @@ describe("disableBrokenWikilinks - scope", () => {
     expect(hasClass(link, "broken")).toBe(false);
   });
 
+  // LOCI PATCH
+  it("does not mark a link into static/ as broken, but still marks an unwritten note", () => {
+    const game = runTransform(makeAnchorTree("/static/virusion/"), opts, [], "work/index");
+    expect(hasClass(game, "broken")).toBe(false);
+    const note = runTransform(makeAnchorTree("/statics"), opts, [], "work/index");
+    expect(hasClass(note, "broken")).toBe(true);
+  });
+
   it("does not mark intra-document anchor links as broken", () => {
     const tree = makeAnchorTree("#section");
     const link = runTransform(tree, opts, [], "test/page");

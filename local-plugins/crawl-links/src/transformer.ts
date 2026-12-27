@@ -147,7 +147,13 @@ export const CrawlLinks: QuartzTransformerPlugin<Partial<CrawlLinksOptions>> = (
                   outgoing.add(simple);
                   node.properties["data-slug"] = full;
 
-                  if (opts.disableBrokenWikilinks && !ctx.allSlugs.includes(full)) {
+                  // LOCI PATCH: quartz/static/ is copied verbatim and never a slug;
+                  // scripts/check-links.mjs checks those files exist.
+                  if (
+                    opts.disableBrokenWikilinks &&
+                    !full.startsWith("static/") &&
+                    !ctx.allSlugs.includes(full)
+                  ) {
                     classes.push("broken");
                     node.properties.className = classes;
                   }
