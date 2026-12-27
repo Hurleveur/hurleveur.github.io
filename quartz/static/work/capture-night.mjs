@@ -2,13 +2,15 @@
 // localStorage (darkmode.inline.ts reads it before first paint), which a plain
 // `chromium --screenshot` cannot set. Waits in real time, not virtual time: the
 // rotunda's brain settles over seconds, and the fonts and index load after.
-// usage: node capture-night.mjs <url> <out.png>
+// The optional third argument is JavaScript run in the page once it has loaded,
+// to put it in the state worth a picture.
+// usage: node capture-night.mjs <url> <out.png> [js]
 import { spawn } from "node:child_process"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const [url, out] = process.argv.slice(2)
+const [url, out, setup] = process.argv.slice(2)
 const SETTLE_MS = 8000
 const profile = mkdtempSync(join(tmpdir(), "capture-"))
 const chrome = spawn("chromium", [
@@ -70,6 +72,7 @@ try {
   await send("Page.navigate", { url })
   await loaded
   await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true })
+  if (setup) await send("Runtime.evaluate", { expression: setup })
   await sleep(SETTLE_MS)
   const { data } = await send("Page.captureScreenshot", { format: "png" })
   writeFileSync(out, Buffer.from(data, "base64"))
