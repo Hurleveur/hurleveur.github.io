@@ -21,12 +21,24 @@ SECONDS = 90
 CONFIG = Path.home() / ".config/pronis"
 # name: (beats per minute, key, style)
 SONGS = {
-    "invasion": (128, "F minor", "energetic electro house, driving four on the floor kick, bright plucked synth arpeggio, soaring saw lead melody, side-chained pads, space arcade game"),
+    # between bosses, in random order
+    "invasion": (126, "A minor", "melodic electro house, warm analog bass, four on the floor kick, clean emotional synth lead, wide smooth chords, confident and uplifting, night flight over a city seen from space"),
     "orbite": (128, "D major", "uplifting melodic progressive house, warm supersaw chords, playful catchy synth lead, light claps, weightless breakdown then a euphoric drop, floating above the Earth"),
-    "pixels": (140, "C major", "cheerful fast chiptune, 8-bit square wave melody, bouncy triangle bass, noise channel drums, retro arcade shooter, humorous and catchy"),
-    "trou-noir": (140, "E minor", "dark melodic dubstep, half-time drums, deep growling bass, eerie space ambience, haunting synth bells, tense build-up and heavy drop, black hole"),
+    "pixels": (118, "F# minor", "cool retro synthwave, driving analog bassline, gated snare, sleek arpeggiator, soaring lead synth, neon arcade at night, stylish and mature"),
     "hardcore": (174, "A minor", "relentless neurofunk drum and bass, fast breakbeat, rolling distorted reese bass, urgent alarm synth stabs, adrenaline, last stand in space"),
-    "assimilation": (110, "C minor", "menacing hybrid boss battle music, pounding industrial drums, low brass, mechanical ostinato strings, cold choir pads, distorted synth bass, giant alien cube approaching"),
+    # one per boss: "boss-" and the boss's colour in clearsketch.js
+    "boss-rainbow": (150, "E major", "euphoric trance boss battle, shimmering fast arpeggios, driving rolling bass, bright shifting synth colours, triumphant and urgent"),
+    "boss-growing": (140, "E minor", "dark melodic dubstep, half-time drums, deep growling bass, eerie space ambience, haunting synth bells, tense build-up and heavy drop, black hole"),
+    "boss-divide": (128, "G minor", "bouncy bass house boss battle, elastic squelching acid bass, punchy kick, groovy syncopated stabs, thick and rubbery, confident swagger"),
+    "boss-invincible": (100, "D minor", "heroic epic orchestral boss battle, massive brass fanfare, thunderous taiko drums, marching strings, golden armour, unstoppable"),
+    "boss-assembling": (110, "C minor", "menacing hybrid boss battle music, pounding industrial drums, low brass, mechanical ostinato strings, cold choir pads, distorted synth bass, giant alien cube approaching"),
+    "boss-away": (165, "B minor", "high-speed chase music, breakbeat and funky slap bass, racing staccato strings, quick brass hits, playful cat and mouse pursuit, breathless"),
+    "boss-multiply": (135, "C# minor", "driving industrial techno boss battle, metallic percussion, relentless mechanical sequencer that keeps adding layers, swarm of machine insects, growing intensity"),
+    "boss-tp": (122, "F minor", "sleek futuristic electro, glitchy stutter edits, clean laboratory synths, rubbery sub bass, sudden panning echoes, clever and suspenseful science fiction puzzle"),
+    "boss-cake": (124, "Bb minor", "electro swing boss battle, jazzy muted brass, walking double bass, crisp house beat, mischievous elegant melody, a trap behind a party"),
+    "boss-spawning": (132, "G# minor", "tense electro breaks boss battle, pulsing assembly line rhythm, hydraulic percussion, urgent synth bass, starship on red alert, countdown"),
+    "boss-luck": (120, "D minor", "energetic celtic rock boss battle, fast fiddle and tin whistle melody, distorted electric guitars, stomping drums, bold and lively"),
+    "boss-dragon": (90, "D minor", "epic symphonic metal boss battle, heavy down-tuned guitars, double kick drums, full orchestra, wide choir pads, fire and wings, legendary monster"),
 }
 
 

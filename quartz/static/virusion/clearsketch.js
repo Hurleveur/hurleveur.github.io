@@ -99,6 +99,7 @@ var cooldown = 10;
 var mute = false;
 var song;
 var playlist = [];
+var bossColor = "";
 
 function setup() {
  createCanvas(windowWidth, windowHeight);
@@ -177,6 +178,11 @@ function tickGame() {
 function render() {
 	if(!first && !song && !mute)
 		nextSong();
+	// a boss's song stops with it; the slime's pieces, DIVIDE2 and DIVIDE3, are still the boss
+	if(bossColor && !objects.some(o => o.color.startsWith(bossColor))) {
+		bossColor = "";
+		if(song) nextSong();
+	}
 	// the speaker square covers the effects and the music; the music also waits while the game does
 	for(let sound of [slime, arg, portal, explosion, laser, borg, replication, replicator, dragon, luck, song])
 		if(sound) sound.muted = mute;
@@ -1154,10 +1160,11 @@ var deadcore = undefined;
 // Composed for this game by a local AI (scripts/virusion_songs.py): the 2017 songs were other artists'.
 function nextSong() {
 	if(playlist.length == 0)
-		playlist = shuffle(["invasion", "orbite", "pixels", "trou-noir", "hardcore", "assimilation"]);
+		playlist = shuffle(["invasion", "orbite", "pixels", "hardcore"]);
 	// one element for every song: a phone only lets a player go on by itself once a tap has started it
 	song = song || new Audio();
-	song.src = "song/" + playlist.pop() + ".mp3";
+	song.src = "song/" + (bossColor ? "boss-" + bossColor.toLowerCase() : playlist.pop()) + ".mp3";
+	song.loop = bossColor != "";
 	song.volume = 0.2;
 	song.onended = nextSong;
 	playSong();
@@ -1224,6 +1231,8 @@ function randomBoss() {
 			vie = 2;
 			objects.push(new Objet("RAINBOW"));
 	}
+	bossColor = objects[objects.length - 1].color;
+	if(song) nextSong();
 }
 
 function randomWin() {
