@@ -37,11 +37,20 @@ publish: true
         <span class="mark-title">Compendium</span>
         <span class="mark-sub">fifty plates of knowledge</span>
       </a>
+      <a class="side-mark virusion-mark" href="/static/virusion/" target="_blank" rel="noopener" title="Virusion, a browser game (in French)">
+        <img src="/static/virusion/skin/soucoupe.png" alt="" width="100" height="88" loading="lazy" />
+        <span class="mark-title">Virusion</span>
+        <span class="mark-sub">an old game of mine</span>
+      </a>
     </aside>
     <div class="colonnade" aria-hidden="true">
       <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
     <aside class="pauseai">
+      <a class="side-mark world-mark" href="/meaning/world-change/change-the-world" title="Change the world">
+        <img src="/static/bee-and-flower.webp" alt="" width="242" height="144" loading="lazy" />
+        <span class="mark-title">Change the world</span>
+      </a>
       <a class="pauseai-badge" href="https://pauseai.be" target="_blank" rel="noopener" title="PauseAI Belgium" aria-label="PauseAI Belgium">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <circle cx="32" cy="32" r="29" fill="currentColor" />

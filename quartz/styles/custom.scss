@@ -687,9 +687,9 @@ h1.article-title {
   }
 }
 
-/* the colonnade between two side marks: the Human Knowledge Compendium on
-   its left, PauseAI on its right. Each mark is a fixed column so the bars
-   stay centred whatever the captions say. */
+/* the colonnade between its side marks: the Human Knowledge Compendium and
+   Virusion on its left, Change the world and PauseAI on its right. Each mark
+   is a fixed column so the bars stay centred whatever the captions say. */
 .palace-hero .colonnade-row {
   margin-top: 2.6rem;
   display: flex;
@@ -702,8 +702,21 @@ h1.article-title {
   }
 
   > aside {
-    width: 8.5rem;
+    display: flex;
     flex: none;
+
+    > a {
+      box-sizing: border-box;
+      width: 8.5rem;
+    }
+  }
+}
+
+/* four columns and the bars need about 800px: below that a side stacks its two */
+@media (max-width: 900px) {
+  .palace-hero .colonnade-row > aside {
+    flex-direction: column;
+    gap: 1.4rem;
   }
 }
 
@@ -712,7 +725,7 @@ h1.article-title {
   .palace-hero .colonnade-row {
     gap: 0.8rem;
 
-    > aside {
+    > aside > a {
       width: 6.5rem;
     }
 
@@ -726,9 +739,6 @@ h1.article-title {
    protest date until the protest happened; the logo and a caption are what
    is left, a little muted until hovered. */
 .palace-hero .pauseai {
-  display: flex;
-  justify-content: center;
-
   .pauseai-badge {
     display: block;
     color: #d93d1a;
@@ -813,8 +823,71 @@ h1.article-title {
   }
 }
 
-/* the caption under both side marks: a name in the mark's ink, a grey line */
-.palace-hero :is(.compendium-orb, .pauseai-badge) {
+/* Virusion's own flying saucer, and the bee and flower a friend drew for
+   Change the world, its colours never touched */
+.palace-hero .side-mark {
+  display: block;
+  opacity: 0.8;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+
+  &.internal,
+  &.internal.vb-seen {
+    text-decoration: none;
+    font-weight: inherit;
+    background-color: transparent;
+    padding: 0;
+    line-height: inherit;
+  }
+
+  img {
+    display: block;
+    width: auto;
+    height: clamp(36px, 3.4vw, 44px);
+    margin: 0 auto;
+    border-radius: 0;
+  }
+
+  svg.external-icon {
+    display: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.palace-hero .virusion-mark .mark-title {
+  color: #6b5673;
+}
+
+.palace-hero .world-mark .mark-title {
+  color: #7d4aa8;
+}
+
+[saved-theme="dark"] .palace-hero {
+  .virusion-mark .mark-title {
+    color: #bfa9c9;
+  }
+
+  .world-mark .mark-title {
+    color: #c78fee;
+  }
+
+  /* the bee's wings are drawn in black: at night it sits on a pale plate */
+  .world-mark img {
+    box-sizing: border-box;
+    padding: 4px 8px;
+    border-radius: 10px;
+    background: #f1ead9;
+  }
+}
+
+/* the caption under every side mark: a name in the mark's ink, a grey line */
+.palace-hero :is(.compendium-orb, .pauseai-badge, .side-mark) {
   text-align: center;
   text-decoration: none;
 
@@ -838,6 +911,7 @@ h1.article-title {
     margin: 0.1rem auto 0;
     font-size: 0.72rem;
     font-style: italic;
+    font-weight: 400;
     line-height: 1.3;
     color: #756e5e;
   }
@@ -2549,6 +2623,7 @@ body[data-slug^="books"] {
   .quote-slab blockquote,
   .palace-hero .clippy,
   .palace-hero .compendium-orb,
+  .palace-hero .side-mark,
   .palace-hero .pauseai .pauseai-badge {
     transition: none !important;
   }
