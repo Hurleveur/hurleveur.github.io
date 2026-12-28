@@ -24,4 +24,16 @@ done
 node capture-night.mjs https://hurleveur.github.io/ "$tmp/loci.png"
 magick "$tmp/loci.png" -resize 1200x -strip -quality 80 loci.webp
 echo loci.webp
+# the game mid-battle: a full board from its own constructors, the dice seeded so
+# every run seats the pieces the same
+node capture-night.mjs https://hurleveur.github.io/static/virusion/ "$tmp/virusion.png" '
+  let seed = 77
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  objects.splice(0); first = false; diff = 2; score = 214; highscore = 655
+  waves.waveNumber = 11; earth = width * 0.42; waves.chrono.reset()
+  for (const c of ["DIVIDE", "ASSEMBLING", "TP", "GROWING", "DRAGON", "BAG", "BAG", "GREEN", "GREEN",
+    "GREEN", "RED", "RED", "RED", "RED", "PURPLE", "PURPLE"]) objects.push(new Objet(c))
+  objects.find((o) => o.color == "ASSEMBLING").taille = 230'
+magick "$tmp/virusion.png" -resize 1200x -strip -quality 80 virusion.webp
+echo virusion.webp
 rm -rf "$tmp"

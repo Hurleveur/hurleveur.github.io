@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<head>
+		<link rel="icon" type="image/jpg" href="skin/icon.png" size="32x32">
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+		<!-- after the viewport tag: p5 reads the window size as it loads -->
+		<script src="p5.js"></script>
+		<script src="clearsketch.js"></script>
+		<meta name="description" content="Jeu d'une invasion de pixels sur l'écran." />
+		<meta name="keywords" content="Hurleveur Virusion Virus Invasion jeu game" />
+		<meta name="author" content="Hurleveur" />
+		<meta name="language" content="fr" />
+		<title>Virusion (Virus invasion)</title>
+		<style>
+		html, body {
+	height: 100%;
+}
+
+body {
+	Cursor: url(skin/cursor.png), auto;
+	margin: 0;
+	display : flex;
+}
+
+div {
+	display: none;
+}
+
+body.cookiewarning {
+	padding-bottom: 15em;
+}
+
+body div.cookiewarning {
+	display: none;
+}
+body.cookiewarning div.cookiewarning {
+	padding: 1em;	
+	display: block;
+	position: fixed;
+	bottom: 0;
+	width: 100%;
+	z-index: 100;
+	background-color: rgba(0,0,0,.8);
+	color: white;
+}
+
+body .removecookie {
+	display: inline-block;
+}
+
+body.cookiewarning .removecookie {
+	display: none;
+}
+		</style>
+	</head>
+	<body>
+	</body>
+</html>
