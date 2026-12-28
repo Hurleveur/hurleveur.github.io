@@ -36,4 +36,5 @@ node capture-night.mjs https://hurleveur.github.io/static/virusion/ "$tmp/virusi
   objects.find((o) => o.color == "ASSEMBLING").taille = 230'
 magick "$tmp/virusion.png" -resize 1200x -strip -quality 80 virusion.webp
 echo virusion.webp
+python3 pronis.py
 rm -rf "$tmp"
