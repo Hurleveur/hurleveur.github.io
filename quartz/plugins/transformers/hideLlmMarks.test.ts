@@ -91,12 +91,37 @@ describe("HideLlmMarks", () => {
       type: "element",
       tagName: "p",
       properties: {},
-      children: [{ type: "text", value: "agents add " }, tagLink("llm-written")],
+      children: [
+        { type: "text", value: "agents add " },
+        tagLink("llm-written"),
+        { type: "text", value: " to a section" },
+      ],
     }
     run({ type: "root", children: [p] }, {})
     assert.deepStrictEqual(p.children, [
       { type: "text", value: "agents add " },
       { type: "text", value: "#llm-written" },
+      { type: "text", value: " to a section" },
+    ])
+  })
+
+  test("a mark closing a bullet is dropped, with another tag after it kept", () => {
+    const li: Element = {
+      type: "element",
+      tagName: "li",
+      properties: {},
+      children: [
+        { type: "text", value: "licensed CC BY-SA 4.0. " },
+        tagLink("llm-written"),
+        { type: "text", value: " " },
+        tagLink("rules"),
+      ],
+    }
+    run({ type: "root", children: [li] }, {})
+    assert.deepStrictEqual(li.children, [
+      { type: "text", value: "licensed CC BY-SA 4.0. " },
+      { type: "text", value: " " },
+      tagLink("rules"),
     ])
   })
 

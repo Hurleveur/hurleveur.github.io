@@ -28,6 +28,18 @@ export function isTagOnlyParagraph(node: Element): boolean {
   )
 }
 
+/** True when only blanks and other tags follow the tag: it marks the text before it. */
+export function isTrailing(parent: Element, index: number): boolean {
+  return (
+    index > 0 &&
+    parent.children
+      .slice(index + 1)
+      .every((c) =>
+        c.type === "text" ? c.value.trim() === "" : c.type === "element" && !!tagOfLink(c),
+      )
+  )
+}
+
 /** The anchor's own words — a tag link only ever holds one text child. */
 function linkText(node: Element): string {
   return node.children.map((c) => (c.type === "text" ? c.value : "")).join("")
@@ -56,13 +68,13 @@ export const HideLlmMarks: QuartzTransformerPlugin = () => ({
           }
         }
 
-        // A standalone mark line is dropped whole; the same tag inside a sentence (the
+        // A standalone mark line, or a mark closing a paragraph or bullet, is dropped; the same tag inside a sentence (the
         // vault's rule notes explain the convention) keeps its words but loses its link,
         // since the tag page it pointed at no longer gets emitted.
         visit(tree, "element", (node: Element, index, parent) => {
           if (node.tagName !== "a" || !isLlmTag(tagOfLink(node) ?? "")) return
           if (!parent || index === undefined) return
-          if (isTagOnlyParagraph(parent as Element)) {
+          if (isTagOnlyParagraph(parent as Element) || isTrailing(parent as Element, index)) {
             parent.children.splice(index, 1)
             return [SKIP, index]
           }
