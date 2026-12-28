@@ -36,8 +36,5 @@ node capture-night.mjs https://hurleveur.github.io/static/virusion/ "$tmp/virusi
   objects.find((o) => o.color == "ASSEMBLING").taille = 230'
 magick "$tmp/virusion.png" -resize 1200x -strip -quality 80 virusion.webp
 echo virusion.webp
-# PRONIS's own home page, from its repo's demo screenshot (sample data): a capture
-# of the live one would publish the owner's mail and agenda
-magick ~/Documents/GitHub/pronis/docs/img/cockpit.png -strip -quality 86 pronis.webp
-echo pronis.webp
+python3 pronis.py
 rm -rf "$tmp"
