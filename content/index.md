@@ -30,6 +30,27 @@ publish: true
   </section>
   <div class="vault-intro" id="vault-outro"></div>
   <div class="colonnade-row">
+    <aside class="pauseai">
+      <a class="pauseai-badge" href="https://pauseai.be" target="_blank" rel="noopener" title="PauseAI Belgium" aria-label="PauseAI Belgium">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" fill="currentColor" />
+          <rect x="21" y="19" width="8" height="26" rx="2" fill="#fff" />
+          <rect x="35" y="19" width="8" height="26" rx="2" fill="#fff" />
+        </svg>
+        <span class="mark-title">PauseAI</span>
+        <span class="mark-sub">Belgium</span>
+      </a>
+      <div class="world-mark">
+        <a class="side-mark" href="/meaning/world-change/change-the-world" title="Pollinate Web: how to change the world">
+          <img src="/static/bee-and-flower-logo.webp" alt="" width="242" height="144" loading="lazy" />
+          <span class="mark-title">Pollinate Web</span>
+        </a>
+        <a class="mark-sub" href="https://dark-peace.nekoweb.org/" target="_blank" rel="noopener">drawn by DarkPeace</a>
+      </div>
+    </aside>
+    <div class="colonnade" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
     <aside class="compendium">
       <a class="compendium-orb" href="/knowledge-compendium" data-router-ignore title="Human Knowledge Compendium">
         <img class="orb-day" src="/static/compendium-orb-day.webp" alt="" width="44" height="44" loading="lazy" />
@@ -41,27 +62,6 @@ publish: true
         <img src="/static/virusion/skin/soucoupe.png" alt="" width="100" height="88" loading="lazy" />
         <span class="mark-title">Virusion</span>
         <span class="mark-sub">an old game of mine</span>
-      </a>
-    </aside>
-    <div class="colonnade" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <aside class="pauseai">
-      <div class="world-mark">
-        <a class="side-mark" href="/meaning/world-change/change-the-world" title="Pollinate Web: how to change the world">
-          <img src="/static/bee-and-flower-logo.webp" alt="" width="242" height="144" loading="lazy" />
-          <span class="mark-title">Pollinate Web</span>
-        </a>
-        <a class="mark-sub" href="https://dark-peace.nekoweb.org/" target="_blank" rel="noopener">drawn by DarkPeace</a>
-      </div>
-      <a class="pauseai-badge" href="https://pauseai.be" target="_blank" rel="noopener" title="PauseAI Belgium" aria-label="PauseAI Belgium">
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="currentColor" />
-          <rect x="21" y="19" width="8" height="26" rx="2" fill="#fff" />
-          <rect x="35" y="19" width="8" height="26" rx="2" fill="#fff" />
-        </svg>
-        <span class="mark-title">PauseAI</span>
-        <span class="mark-sub">Belgium</span>
       </a>
     </aside>
   </div>
