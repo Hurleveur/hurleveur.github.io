@@ -47,10 +47,13 @@ publish: true
       <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
     <aside class="pauseai">
-      <a class="side-mark world-mark" href="/meaning/world-change/change-the-world" title="Change the world">
-        <img src="/static/bee-and-flower.webp" alt="" width="242" height="144" loading="lazy" />
-        <span class="mark-title">Change the world</span>
-      </a>
+      <div class="world-mark">
+        <a class="side-mark" href="/meaning/world-change/change-the-world" title="Pollinate Web: how to change the world">
+          <img src="/static/bee-and-flower-logo.webp" alt="" width="242" height="144" loading="lazy" />
+          <span class="mark-title">Pollinate Web</span>
+        </a>
+        <a class="mark-sub" href="https://dark-peace.nekoweb.org/" target="_blank" rel="noopener">drawn by DarkPeace</a>
+      </div>
       <a class="pauseai-badge" href="https://pauseai.be" target="_blank" rel="noopener" title="PauseAI Belgium" aria-label="PauseAI Belgium">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <circle cx="32" cy="32" r="29" fill="currentColor" />

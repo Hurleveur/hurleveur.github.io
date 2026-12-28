@@ -704,8 +704,9 @@ h1.article-title {
   > aside {
     display: flex;
     flex: none;
+    align-self: flex-start;
 
-    > a {
+    > * {
       box-sizing: border-box;
       width: 8.5rem;
     }
@@ -725,7 +726,7 @@ h1.article-title {
   .palace-hero .colonnade-row {
     gap: 0.8rem;
 
-    > aside > a {
+    > aside > * {
       width: 6.5rem;
     }
 
@@ -868,6 +869,25 @@ h1.article-title {
   color: #7d4aa8;
 }
 
+/* the artist's credit is a link of its own, to their site */
+.palace-hero .world-mark a.mark-sub {
+  text-decoration: none;
+  background-color: transparent;
+  padding: 0;
+  opacity: 0.8;
+  white-space: nowrap;
+
+  svg.external-icon {
+    display: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    text-decoration: underline;
+  }
+}
+
 [saved-theme="dark"] .palace-hero {
   .virusion-mark .mark-title {
     color: #bfa9c9;
@@ -876,18 +896,10 @@ h1.article-title {
   .world-mark .mark-title {
     color: #c78fee;
   }
-
-  /* the bee's wings are drawn in black: at night it sits on a pale plate */
-  .world-mark img {
-    box-sizing: border-box;
-    padding: 4px 8px;
-    border-radius: 10px;
-    background: #f1ead9;
-  }
 }
 
 /* the caption under every side mark: a name in the mark's ink, a grey line */
-.palace-hero :is(.compendium-orb, .pauseai-badge, .side-mark) {
+.palace-hero :is(.compendium-orb, .pauseai-badge, .side-mark, .world-mark) {
   text-align: center;
   text-decoration: none;
 
