@@ -660,7 +660,8 @@
       return [(px - view.x) / view.s, (py - view.y) / view.s]
     }
     function size() {
-      dpr = window.devicePixelRatio || 1
+      // a phone's 3x screen would paint 2.25 times the pixels for glows and dust
+      dpr = Math.min(window.devicePixelRatio || 1, 2)
       W = wrap.clientWidth
       H = wrap.clientHeight
       ;[cv, starsCv].forEach((c) => {
@@ -672,6 +673,7 @@
       paintStars()
       clampView()
       heat = Math.max(heat, 0.6) // rewarm the sim so the sky re-settles to the new size
+      due = 0 // the canvas was just cleared: repaint now, not at the next 60Hz slot
       wake()
     }
 
@@ -1098,7 +1100,6 @@
     let t = 0
     let lastT = 0
     let raf = 0
-    let acc = 0
     // a rotunda scrolled out of view stops drawing and simulating altogether
     let onScreen = true
     // stars drift into place and cool; past REST_HEAT, with no fade left, the
@@ -1106,6 +1107,9 @@
     // was most of the page's main-thread time on a slow phone. A lit star rests
     // too: a touch leaves its star lit, which kept a phone drawing for good
     const REST_HEAT = 0.25
+    // at most 60 frames a second, however fast the screen: when the next is due
+    const FRAME = 1000 / 60
+    let due = 0
     const WAKE_EVENTS = ["pointermove", "pointerdown", "wheel"]
     let resting = false
     let heat = 1
@@ -1115,7 +1119,13 @@
       lastT = 0
       draw()
     }
-    function draw() {
+    function draw(at = performance.now()) {
+      // 2ms of slack, so a 60Hz screen's own jitter never costs it a frame
+      if (!reduceMotion && at < due - 2) {
+        if (onScreen) raf = requestAnimationFrame(draw)
+        return
+      }
+      due = Math.max(due, at - FRAME) + FRAME
       ctx.clearRect(0, 0, W, H)
       // a missed themechange left a panel painting day ink on the night page;
       // reading the attribute each frame means the sky can never drift from it
@@ -1366,17 +1376,12 @@
       }
       ctx.restore()
       if (!reduceMotion) {
-        // the sim steps in 60Hz frames whatever the display's rate: a 144Hz
-        // screen used to settle (and burn CPU) 2.4x faster than a 60Hz one.
-        // Never more than one a frame, or a slow device catching up makes its
-        // own frames slower; cooling follows the clock so it still rests on time
-        acc = Math.min(acc + dt, 1)
+        // one sim step a frame, never a catch-up burst: a slow device catching up
+        // makes its own frames slower. Cooling follows the clock, so it still
+        // rests on time
         // a cooled sky only redraws: a hover or a tour step wakes the light, and
         // the stars hold still under it
-        if (acc >= 1 && heat >= REST_HEAT) {
-          acc = 0
-          step()
-        }
+        if (heat >= REST_HEAT) step()
         heat = Math.max(heat * Math.pow(0.997, dt), 0.04)
         resting = heat < REST_HEAT && hlLeft < 0.01
         if (onScreen && !resting) raf = requestAnimationFrame(draw)

@@ -47,7 +47,18 @@ test("lighthouse", async (t) => {
     const cached = draw.match(/= ink\(/g)!.length
     assert.equal(cached, 2, "halo and body both come from ink()")
     assert.equal(made, 3, "a gradient outside ink() is rebuilt for every star, every frame")
-    assert.match(draw, /if \(acc >= 1 && heat >= REST_HEAT\)/)
+  })
+
+  await t.test("the brain paints at most 60 frames a second and two pixels a point", () => {
+    const draw = body("draw", "// theme toggle flips the sky")
+    const gate = draw.indexOf("at < due - 2")
+    assert.ok(gate > -1 && gate < draw.indexOf("clearRect"), "the cap comes before any painting")
+    assert.match(
+      body("size", "function paintStars"),
+      /Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/,
+    )
+    // a resize clears the canvas, so its repaint must not wait for the cap
+    assert.match(body("size", "function paintStars"), /due = 0[\s\S]*wake\(\)/)
   })
 
   await t.test("reduced motion repaints after every resize", () => {
@@ -61,7 +72,9 @@ test("lighthouse", async (t) => {
   })
 
   await t.test("a slow device takes one sim step a frame, not a catch-up burst", () => {
-    assert.match(js, /acc = Math\.min\(acc \+ dt, 1\)/)
+    const draw = body("draw", "// theme toggle flips the sky")
+    assert.equal(draw.match(/\bstep\(\)/g)!.length, 1)
+    assert.match(draw, /if \(heat >= REST_HEAT\) step\(\)/)
   })
 
   await t.test("SoundCloud loads only for someone who asks for music", () => {
