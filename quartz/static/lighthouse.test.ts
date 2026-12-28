@@ -21,7 +21,7 @@ const body = (name: string, next: string) => {
 test("lighthouse", async (t) => {
   await t.test("the brain's loop stops once nothing moves", () => {
     assert.match(js, /if \(onScreen && !resting\) raf = requestAnimationFrame\(draw\)/)
-    assert.match(js, /resting = heat < REST_HEAT && hlLeft < 0\.01 && !hovered/)
+    assert.match(js, /resting = heat < REST_HEAT && hlLeft < 0\.01\n/)
     // heat's floor has to sit under the threshold, or the loop never rests
     const floor = +js.match(/heat = Math\.max\(heat \* Math\.pow\(0\.997, dt\), ([\d.]+)\)/)![1]
     const rest = +js.match(/const REST_HEAT = ([\d.]+)/)![1]
@@ -33,10 +33,21 @@ test("lighthouse", async (t) => {
     // misses wake() leaves the old picture standing
     const wakers = [body("size", "function paintStars"), js.slice(js.indexOf("const onHl = (e)"))]
     wakers.push(body("onTheme", 'document.addEventListener("themechange", onTheme)'))
+    // a lit star rests as well, so letting go of it has to restart the loop
+    wakers.push(body("letGo", "const LET_GO_BAND"))
     for (const w of wakers) assert.match(w.slice(0, 900), /\bwake\(\)/)
     assert.match(js, /WAKE_EVENTS = \["pointermove", "pointerdown", "wheel"\]/)
     assert.match(js, /wrap\.addEventListener\(ev, wake/)
     assert.match(js, /wrap\.removeEventListener\(ev, wake\)/)
+  })
+
+  await t.test("a frame builds no gradient of its own and a cooled sky runs no sim", () => {
+    const draw = body("draw", "// theme toggle flips the sky")
+    const made = draw.match(/createRadialGradient/g)!.length
+    const cached = draw.match(/= ink\(/g)!.length
+    assert.equal(cached, 2, "halo and body both come from ink()")
+    assert.equal(made, 3, "a gradient outside ink() is rebuilt for every star, every frame")
+    assert.match(draw, /if \(acc >= 1 && heat >= REST_HEAT\)/)
   })
 
   await t.test("reduced motion repaints after every resize", () => {

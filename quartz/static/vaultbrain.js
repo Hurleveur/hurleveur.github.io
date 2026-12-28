@@ -375,6 +375,7 @@
     // brain so notes and labels stay legible at the zoomed-out overview
     const spread = mini || side ? 1 : 1.8
     const repelRange = mini || side ? 1600 : 3000
+    const reach1 = Math.sqrt(repelRange)
 
     const cv = document.getElementById("vb-graph")
     const starsCv = document.getElementById("vb-stars")
@@ -733,10 +734,13 @@
         const k = n.hub ? 0.03 : 0.01
         n.vx += (hx - n.x) * k
         n.vy += (hy - n.y) * k
-        // ponytail: O(n²) repulsion — fine below ~500 notes, quadtree if it chugs
-        nodes.forEach((m) => {
-          if (m === n) return
-          const dx = n.x - m.x, dy = n.y - m.y, d2 = dx * dx + dy * dy
+        // ponytail: O(n²) repulsion — fine below ~500 notes, quadtree if it chugs.
+        // A plain loop that drops a far pair on its x gap alone: a closure call
+        // per pair (140k a step) was half the frame
+        for (let i = 0; i < nodes.length; i++) {
+          const m = nodes[i], dx = n.x - m.x
+          if (dx > reach1 || dx < -reach1 || m === n) continue
+          const dy = n.y - m.y, d2 = dx * dx + dy * dy
           if (d2 < repelRange && d2 > 0) {
             // big stars carve out more space than dust; spread pushes the
             // observatory's clusters apart so the overview reads clearly
@@ -744,7 +748,7 @@
             n.vx += (dx / d2) * f
             n.vy += (dy / d2) * f
           }
-        })
+        }
         n.vx *= 0.92
         n.vy *= 0.92
         // heat scales motion, not forces: the sky cools into an ever-slower drift
@@ -1068,15 +1072,39 @@
       }
     }
 
+    // one gradient per ink, drawn at unit size and scaled to each star by the
+    // transform: the stars share a few dozen inks, and building two gradients a
+    // star every frame cost more than filling them. A fade mixes new inks as it
+    // goes, so the store is emptied when it fills up.
+    const inks = new Map()
+    function ink(key, build) {
+      let g = inks.get(key)
+      if (!g) {
+        if (inks.size > 2000) inks.clear()
+        inks.set(key, (g = build()))
+      }
+      return g
+    }
+    function disc(x, y, r, fill) {
+      const k = dpr * view.s, ox = dpr * view.x, oy = dpr * view.y
+      ctx.setTransform(k * r, 0, 0, k * r, ox + k * x, oy + k * y)
+      ctx.fillStyle = fill
+      ctx.beginPath()
+      ctx.arc(0, 0, 1, 0, 7)
+      ctx.fill()
+      ctx.setTransform(k, 0, 0, k, ox, oy)
+    }
+
     let t = 0
     let lastT = 0
     let raf = 0
     let acc = 0
     // a rotunda scrolled out of view stops drawing and simulating altogether
     let onScreen = true
-    // stars drift into place and cool; past REST_HEAT, with no hover or fade
-    // left, the loop stops until something wakes it: a canvas of 375 stars
-    // redrawn forever was most of the page's main-thread time on a slow phone
+    // stars drift into place and cool; past REST_HEAT, with no fade left, the
+    // loop stops until something wakes it: a canvas of 375 stars redrawn forever
+    // was most of the page's main-thread time on a slow phone. A lit star rests
+    // too: a touch leaves its star lit, which kept a phone drawing for good
     const REST_HEAT = 0.25
     const WAKE_EVENTS = ["pointermove", "pointerdown", "wheel"]
     let resting = false
@@ -1152,18 +1180,18 @@
         // by day the halos warm to the veins' gold (see the threads), in the side
         // panel and the observatory too, so every brain is the rotunda's glass
         const gild = sky.day
-        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, glowR)
-        g.addColorStop(0, pig)
-        if (gild) g.addColorStop(0.45, "rgba(222,164,84,.7)")
-        g.addColorStop(1, gild ? "rgba(222,164,84,0)" : "transparent")
+        const halo = ink((gild ? "gild" : "halo") + pig, () => {
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+          g.addColorStop(0, pig)
+          if (gild) g.addColorStop(0.45, "rgba(222,164,84,.7)")
+          g.addColorStop(1, gild ? "rgba(222,164,84,0)" : "transparent")
+          return g
+        })
         ctx.globalAlpha = Math.min(1, (n.hub ? 0.55 : big ? 0.3 : 0.2) * dim * (1 + 0.8 * glow))
-        ctx.fillStyle = g
         // at night overlapping halos add their light, so a dense room glows
         // like a nebula instead of stacking flat tints
         if (!sky.day) ctx.globalCompositeOperation = "lighter"
-        ctx.beginPath()
-        ctx.arc(n.x, n.y, glowR, 0, 7)
-        ctx.fill()
+        disc(n.x, n.y, glowR, halo)
         ctx.globalCompositeOperation = "source-over"
         ctx.globalAlpha = dim
         // at night a star is a point of light: white at the centre, the
@@ -1173,24 +1201,24 @@
         // the star under the pointer swells, so the pick reads at a glance
         const swell = pop ? 1 + 0.6 * (n.cw || 0) : 1
         const rr = n.r * pulse * (n.hub ? 1 + 0.15 * lit : 1) * swell
-        if (gild) {
+        const body = ink((gild ? "bead" : "star") + pig, () => {
           // a glass bead lit from the upper left, like the brain's own matter
-          const bg = ctx.createRadialGradient(n.x - rr * 0.35, n.y - rr * 0.35, 0, n.x, n.y, rr)
-          bg.addColorStop(0, lighten(pig, 0.6))
-          bg.addColorStop(0.55, pig)
-          bg.addColorStop(1, darken(pig, 0.25))
-          ctx.fillStyle = bg
-        } else {
-          const cg = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, rr * 1.5)
-          cg.addColorStop(0, "#fffaf2")
-          cg.addColorStop(0.15, lighten(pig, 0.7))
-          cg.addColorStop(0.45, pig)
-          cg.addColorStop(1, pig + "00")
-          ctx.fillStyle = cg
-        }
-        ctx.beginPath()
-        ctx.arc(n.x, n.y, sky.day ? rr : rr * 1.5, 0, 7)
-        ctx.fill()
+          const g = gild
+            ? ctx.createRadialGradient(-0.35, -0.35, 0, 0, 0, 1)
+            : ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+          if (gild) {
+            g.addColorStop(0, lighten(pig, 0.6))
+            g.addColorStop(0.55, pig)
+            g.addColorStop(1, darken(pig, 0.25))
+          } else {
+            g.addColorStop(0, "#fffaf2")
+            g.addColorStop(0.15, lighten(pig, 0.7))
+            g.addColorStop(0.45, pig)
+            g.addColorStop(1, pig + "00")
+          }
+          return g
+        })
+        disc(n.x, n.y, gild ? rr : rr * 1.5, body)
         // a folder wears a thin gold ring, the palace's gold, so it reads as a
         // room among the notes before anything is hovered
         if (gild && (n.hub || n.slug.endsWith("/index"))) vein(n.x, n.y, rr + 2.5 / view.s, 1)
@@ -1343,12 +1371,14 @@
         // Never more than one a frame, or a slow device catching up makes its
         // own frames slower; cooling follows the clock so it still rests on time
         acc = Math.min(acc + dt, 1)
-        if (acc >= 1) {
+        // a cooled sky only redraws: a hover or a tour step wakes the light, and
+        // the stars hold still under it
+        if (acc >= 1 && heat >= REST_HEAT) {
           acc = 0
           step()
         }
         heat = Math.max(heat * Math.pow(0.997, dt), 0.04)
-        resting = heat < REST_HEAT && hlLeft < 0.01 && !hovered
+        resting = heat < REST_HEAT && hlLeft < 0.01
         if (onScreen && !resting) raf = requestAnimationFrame(draw)
       }
     }
@@ -1387,6 +1417,7 @@
       clearTimeout(previewTimer)
       window.quartzPopover?.close()
       if (!local && hlFolder !== idleHl) hlEmit(idleHl, true)
+      wake() // the lit star has to fade, and a lit sky may be resting
     }
     // Task 1: the stars crowd the brain's edges, so the empty sky a finger can
     // let go on inside the box is thin; a band of a quarter of its height above
