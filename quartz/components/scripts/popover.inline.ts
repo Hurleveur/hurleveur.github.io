@@ -1,4 +1,4 @@
-import { computePosition, flip, inline, shift } from "@floating-ui/dom"
+import { computePosition, flip, inline, shift, size } from "@floating-ui/dom"
 import { normalizeRelativeURLs } from "../../util/path"
 import { fetchCanonical } from "./util"
 
@@ -14,9 +14,29 @@ async function openPopover(ref: Ref, targetUrl: URL, clientX: number, clientY: n
   activeRef = ref
 
   async function setPosition(popoverElement: HTMLElement) {
-    const { x, y } = await computePosition(ref, popoverElement, {
+    const inner = popoverElement.querySelector<HTMLElement>(".popover-inner")!
+    inner.style.maxHeight = ""
+    // a picture in an inline link is the anchor, not the link, whose own box is one
+    // line of text (a home mark's box holds its picture and caption already)
+    const picture =
+      ref instanceof Element && getComputedStyle(ref).display === "inline"
+        ? ref.querySelector("img")
+        : null
+    // under the link, or above where only that side fits it whole; where neither
+    // does, it stays under and shrinks to the room left instead of being cut off
+    const { x, y } = await computePosition(picture ?? ref, popoverElement, {
       strategy: "fixed",
-      middleware: [inline({ x: clientX, y: clientY }), shift(), flip()],
+      middleware: [
+        inline({ x: clientX, y: clientY }),
+        flip({ fallbackStrategy: "initialPlacement" }),
+        size({
+          apply({ availableHeight, rects }) {
+            if (availableHeight < rects.floating.height)
+              inner.style.maxHeight = `calc(${Math.max(availableHeight, 180)}px - 3rem - 2px)`
+          },
+        }),
+        shift({ crossAxis: true }),
+      ],
     })
     Object.assign(popoverElement.style, {
       transform: `translate(${x.toFixed()}px, ${y.toFixed()}px)`,
