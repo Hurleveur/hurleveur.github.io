@@ -921,18 +921,21 @@
     }
     function easeHl(dt) {
       // reduced motion asked for no animation: land on the target in one frame.
-      // 0.12 (the old rate) crossed a room in a handful of frames — barely a
-      // fade, closer to a swap; 0.045 per 60Hz frame lets a room breathe in.
+      // The pointer is answered at once: its star is lit within three frames and
+      // its room in 0.2s, or a sweep across the map feels like wading. The tour,
+      // and a room being let go, breathe over a second.
       // Scaled by dt so a 144Hz screen fades at the same pace, not 2.4x faster.
-      const k = reduceMotion ? 1 : 1 - Math.pow(1 - 0.045, dt)
+      const pace = (rate) => (reduceMotion ? 1 : 1 - Math.pow(1 - rate, dt))
+      const kStar = pace(0.6)
+      const k = pace(hlAmp < 1 ? 0.045 : 0.22)
       hlMax = 0
       hlLeft = 0
       const near = hovered ? adj.get(hovered) : null
       for (const n of nodes) {
         const lwTo = near && near.has(n) ? 1 : 0
         const cwTo = n === hovered ? 1 : 0
-        n.lw = (n.lw || 0) + (lwTo - (n.lw || 0)) * k
-        n.cw = (n.cw || 0) + (cwTo - (n.cw || 0)) * k
+        n.lw = (n.lw || 0) + (lwTo - (n.lw || 0)) * kStar
+        n.cw = (n.cw || 0) + (cwTo - (n.cw || 0)) * kStar
         hlLeft = Math.max(hlLeft, Math.abs(lwTo - n.lw), Math.abs(cwTo - n.cw))
         if (local && n.lw > hlMax) hlMax = n.lw
       }
@@ -965,24 +968,20 @@
     const slop = matchMedia("(pointer: coarse)").matches ? 16 : 8
     function nodeAt(e) {
       const rect = cv.getBoundingClientRect()
-      const [x, y] = toWorld(e.clientX - rect.left, e.clientY - rect.top)
-      for (const n of nodes) {
-        if ((n.x - x) ** 2 + (n.y - y) ** 2 < (n.r + slop / view.s) ** 2) return n
-      }
-      return null
+      return nearestNode(...toWorld(e.clientX - rect.left, e.clientY - rect.top), slop)
     }
     // touch has no hover to miss with, so a touch resolves to whichever star is
     // closest instead of nodeAt's exact-hit test. Only near the stars, though:
     // a finger on empty sky is the one way a phone has to let go of a stuck
     // star, so past TOUCH_REACH screen px from every star it resolves to none.
     const TOUCH_REACH = 40
-    function nearestNode(x, y) {
+    function nearestNode(x, y, reach = TOUCH_REACH) {
       let best = null, bestD = Infinity
       for (const n of nodes) {
         const d = Math.hypot(n.x - x, n.y - y) - n.r
         if (d < bestD) { bestD = d; best = n }
       }
-      return bestD * view.s <= TOUCH_REACH ? best : null
+      return bestD * view.s <= reach ? best : null
     }
     // Task 1: a touch device has no hover to reveal the map, so any contact —
     // tap or drag — sticks the highlight to the nearest star and it stays put
@@ -1165,26 +1164,103 @@
       }
     }
 
-    // one gradient per ink, drawn at unit size and scaled to each star by the
-    // transform: the stars share a few dozen inks, and building two gradients a
-    // star every frame cost more than filling them. A fade mixes new inks as it
-    // goes, so the store is emptied when it fills up.
+    // one gradient per ink, drawn once on a sheet of small stamps and copied to
+    // each star from there: filling a gradient arc per star, twice, on every
+    // frame of a hover was what kept a laptop's graphics chip at 20 frames a
+    // second. The stores empty when full, which only costs a repaint of what is
+    // still in use.
     const inks = new Map()
     function ink(key, build) {
       let g = inks.get(key)
       if (!g) {
         if (inks.size > 2000) inks.clear()
-        inks.set(key, (g = build()))
+        inks.set(key, (g = { key, paint: build() }))
       }
       return g
     }
+    const CELL = 64
+    const SHEET = 1024
+    const sheet = document.createElement("canvas")
+    sheet.width = sheet.height = SHEET
+    const pen = sheet.getContext("2d")
+    const stamps = new Map()
+    function stamp(fill, R) {
+      const key = fill.key + R
+      let at = stamps.get(key)
+      if (at) return at
+      const across = SHEET / CELL
+      if (stamps.size >= across * across) {
+        stamps.clear()
+        pen.setTransform(1, 0, 0, 1, 0, 0)
+        pen.clearRect(0, 0, SHEET, SHEET)
+      }
+      const i = stamps.size
+      at = [(i % across) * CELL + CELL / 2, Math.floor(i / across) * CELL + CELL / 2]
+      stamps.set(key, at)
+      pen.setTransform(R, 0, 0, R, at[0], at[1])
+      pen.fillStyle = fill.paint
+      pen.beginPath()
+      pen.arc(0, 0, 1, 0, 7)
+      pen.fill()
+      return at
+    }
     function disc(x, y, r, fill) {
-      const k = dpr * view.s, ox = dpr * view.x, oy = dpr * view.y
+      const k = dpr * view.s
+      const px = k * r
+      // a stamp near the size it is shown at, or a small star's rim turns ragged
+      const R = px <= 8 ? 8 : px <= 16 ? 16 : CELL / 2 - 1
+      if (px <= R) {
+        const [cx, cy] = stamp(fill, R)
+        const e = (r * (R + 1)) / R
+        const c = 2 * R + 2
+        ctx.drawImage(sheet, cx - c / 2, cy - c / 2, c, c, x - e, y - e, 2 * e, 2 * e)
+        return
+      }
+      // zoomed in, a star outgrows its stamp and is drawn whole
+      const ox = dpr * view.x
+      const oy = dpr * view.y
       ctx.setTransform(k * r, 0, 0, k * r, ox + k * x, oy + k * y)
-      ctx.fillStyle = fill
+      ctx.fillStyle = fill.paint
       ctx.beginPath()
       ctx.arc(0, 0, 1, 0, 7)
       ctx.fill()
+      ctx.setTransform(k, 0, 0, k, ox, oy)
+    }
+
+    // a dashed thread, cut from one long strip and laid between its two stars:
+    // asking the canvas to dash some 300 lines a frame held the full-screen sky
+    // at 7 frames a second on the same chip
+    const STRIP = 4096
+    const strip = document.createElement("canvas")
+    let stripInk = ""
+    function dashed(a, b) {
+      if (stripInk !== sky.link + dpr) {
+        stripInk = sky.link + dpr
+        strip.width = STRIP // setting it clears the strip too
+        strip.height = Math.ceil(dpr) + 2
+        const c = strip.getContext("2d")
+        c.strokeStyle = sky.link
+        c.lineWidth = dpr
+        c.setLineDash(DASH.map((d) => d * dpr))
+        c.moveTo(0, strip.height / 2)
+        c.lineTo(STRIP, strip.height / 2)
+        c.stroke()
+      }
+      const k = dpr * view.s
+      const ox = dpr * view.x
+      const oy = dpr * view.y
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const len = Math.hypot(dx, dy) * k
+      if (!len) return
+      const cos = (dx * k) / len
+      const sin = (dy * k) / len
+      const h = strip.height
+      ctx.setTransform(cos, sin, -sin, cos, ox + k * a.x, oy + k * a.y)
+      for (let at = 0; at < len; at += STRIP) {
+        const w = Math.min(STRIP, len - at)
+        ctx.drawImage(strip, 0, 0, w, h, at, -h / 2, w, h)
+      }
       ctx.setTransform(k, 0, 0, k, ox, oy)
     }
 
@@ -1252,12 +1328,18 @@
       })
       // over the whole sky only each note's closest match shows at rest, the
       // others on hover: all of them halved the frame rate without a graphics card
+      if (!mini && !local) {
+        for (const [a, b, , closest] of ideas) {
+          if (!closest) continue
+          ctx.globalAlpha = 1 - 0.85 * (hlMax - linkLit(a, b))
+          dashed(a, b)
+        }
+      }
       ctx.setLineDash(DASH.map((d) => d / view.s))
       ctx.lineWidth = 1 / view.s
-      ;(mini ? [] : ideas).forEach(([a, b, , closest]) => {
-        if (!local && !closest) return
-        ctx.globalAlpha = (local ? 0.6 : 1) * (1 - 0.85 * (hlMax - linkLit(a, b)))
-        ctx.strokeStyle = local ? (a.you ? b : a).color : sky.link
+      ;(local ? ideas : []).forEach(([a, b]) => {
+        ctx.globalAlpha = 0.6 * (1 - 0.85 * (hlMax - linkLit(a, b)))
+        ctx.strokeStyle = (a.you ? b : a).color
         ctx.beginPath()
         ctx.moveTo(a.x, a.y)
         ctx.lineTo(b.x, b.y)
@@ -1282,12 +1364,15 @@
         // halves the toured room's own light.
         const litG = mini ? Math.min(1, lit / hlAmp) : lit
         const glow = local ? Math.max(lit, near) : Math.max(0.5 * litG, near)
-        const glowR = n.r * (n.hub ? 3 : 4) * pulse * (1 + 0.5 * glow)
+        // light says a star is lit, size barely moves: a whole room swelling
+        // under the pointer read as jelly
+        const glowR = n.r * (n.hub ? 3 : 4) * pulse * (1 + 0.15 * glow)
         // on the rotunda and in the observatory a lit star must outshine the
         // muted pigments: by day it turns vivid (a pale tint vanishes into the
         // white glass), at night it lightens toward starlight
         const pop = !side
-        const litS = Math.max(litG, near)
+        // in eighths: the eye cannot tell, and a fade reuses its inks
+        const litS = Math.round(Math.max(litG, near) * 8) / 8
         // a room's star burns as if half lit at rest, so the seven outshine
         // their notes; by day every unread star does, vivid on the white glass
         const up = n.hub || (sky.day && !n.seen) ? Math.max(litS, 0.4) : litS
@@ -1314,7 +1399,7 @@
         // makes a star read as a token. On the pale day sky a lit centre reads
         // as a hollow ring, so day keeps a solid bead instead.
         // the star under the pointer swells, so the pick reads at a glance
-        const swell = pop ? 1 + 0.6 * (n.cw || 0) : 1
+        const swell = pop ? 1 + 0.25 * (n.cw || 0) : 1
         const rr = n.r * pulse * (n.hub ? 1 + 0.15 * lit : 1) * swell
         const body = ink((gild ? "bead" : "star") + pig, () => {
           // a glass bead lit from the upper left, like the brain's own matter
@@ -1918,9 +2003,15 @@
         a.addEventListener("pointerleave", (e) => {
           if (e.pointerType !== "touch") hlEmit(null)
         })
-        // the glyphs: a box of the word's colour, cut to the carving
-        const glyphs = a.appendChild(rect(x, y, w, h))
-        glyphs.setAttribute("mask", `url(#${mask.id})`)
+        // the glyphs: a box of the word's colour, cut to the carving. Twice, at
+        // rest and lit, so lighting a word only fades between two finished
+        // pictures; easing one copy's glow redrew the whole hall every frame
+        for (const state of ["rest", "lit"]) {
+          const layer = a.appendChild(document.createElementNS(NS, "g"))
+          layer.setAttribute("class", state)
+          const glow = layer.appendChild(document.createElementNS(NS, "g"))
+          glow.appendChild(rect(x, y, w, h)).setAttribute("mask", `url(#${mask.id})`)
+        }
         // the hit area: the whole box, so the pointer need not land in a groove.
         // A fill attribute beats the colour the <a> hands down; transparent
         // still counts as painted, so it takes the pointer.
