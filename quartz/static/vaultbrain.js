@@ -817,6 +817,7 @@
       })
     }
 
+    const GLIDE = 0.15
     function step() {
       nodes.forEach((n) => {
         const [hx, hy] = homeOf(n)
@@ -842,9 +843,11 @@
         }
         n.vx *= 0.92
         n.vy *= 0.92
-        // heat scales motion, not forces: the sky cools into an ever-slower drift
-        n.x += n.vx * heat
-        n.y += n.vy * heat
+        // heat scales motion, not forces: the sky cools into an ever-slower drift.
+        // GLIDE is where the springs stop overshooting: whole steps snapped the
+        // stars into place in half a second and past it
+        n.x += n.vx * heat * GLIDE
+        n.y += n.vy * heat * GLIDE
         // keep the cloud inside the canvas — in mini mode the box IS the
         // image's brain region, so overspill breaks the illusion. Soft spring,
         // not a hard clamp: a clamp piles nodes into a visible rim ring.
@@ -921,13 +924,13 @@
     }
     function easeHl(dt) {
       // reduced motion asked for no animation: land on the target in one frame.
-      // The pointer is answered at once: its star is lit within three frames and
-      // its room in 0.2s, or a sweep across the map feels like wading. The tour,
-      // and a room being let go, breathe over a second.
+      // A pick takes about half a second: at a quarter of that, stars popped
+      // one after another under a sweeping pointer; at twice it, the map lagged.
+      // The tour, and a room being let go, breathe over a second.
       // Scaled by dt so a 144Hz screen fades at the same pace, not 2.4x faster.
       const pace = (rate) => (reduceMotion ? 1 : 1 - Math.pow(1 - rate, dt))
-      const kStar = pace(0.6)
-      const k = pace(hlAmp < 1 ? 0.045 : 0.22)
+      const kStar = pace(0.12)
+      const k = pace(hlAmp < 1 ? 0.045 : 0.09)
       hlMax = 0
       hlLeft = 0
       const near = hovered ? adj.get(hovered) : null
@@ -1347,6 +1350,7 @@
       })
       ctx.setLineDash([])
       ctx.globalAlpha = 1
+      const picked = []
       nodes.forEach((n, i) => {
         // highlighted section burns brighter, the rest of the sky recedes
         const lit = litOf(n)
@@ -1364,9 +1368,7 @@
         // halves the toured room's own light.
         const litG = mini ? Math.min(1, lit / hlAmp) : lit
         const glow = local ? Math.max(lit, near) : Math.max(0.5 * litG, near)
-        // light says a star is lit, size barely moves: a whole room swelling
-        // under the pointer read as jelly
-        const glowR = n.r * (n.hub ? 3 : 4) * pulse * (1 + 0.15 * glow)
+        const glowR = n.r * (n.hub ? 3 : 4) * pulse * (1 + 0.5 * glow)
         // on the rotunda and in the observatory a lit star must outshine the
         // muted pigments: by day it turns vivid (a pale tint vanishes into the
         // white glass), at night it lightens toward starlight
@@ -1399,7 +1401,11 @@
         // makes a star read as a token. On the pale day sky a lit centre reads
         // as a hollow ring, so day keeps a solid bead instead.
         // the star under the pointer swells, so the pick reads at a glance
-        const swell = pop ? 1 + 0.25 * (n.cw || 0) : 1
+        // it starts gently, so a star only brushed past hardly grows, and a
+        // small one gains at least 3px: 60% of a speck is still a speck
+        const cw = n.cw || 0
+        const grow = Math.max(0.6, 3 / (n.r * view.s))
+        const swell = pop ? 1 + grow * cw * cw * (3 - 2 * cw) : 1
         const rr = n.r * pulse * (n.hub ? 1 + 0.15 * lit : 1) * swell
         const body = ink((gild ? "bead" : "star") + pig, () => {
           // a glass bead lit from the upper left, like the brain's own matter
@@ -1418,7 +1424,9 @@
           }
           return g
         })
-        disc(n.x, n.y, gild ? rr : rr * 1.5, body)
+        const bodyR = gild ? rr : rr * 1.5
+        disc(n.x, n.y, bodyR, body)
+        if (cw > 0.01) picked.push([n, bodyR, body])
         // a folder wears a thin gold ring, the palace's gold, so it reads as a
         // room among the notes before anything is hovered
         if (gild && (n.hub || n.slug.endsWith("/index"))) vein(n.x, n.y, rr + 2.5 / view.s, 1)
@@ -1566,6 +1574,11 @@
         ctx.setLineDash(DASH.map((d) => (d * 1.6) / view.s))
         ideas.forEach(drawOwn)
         ctx.setLineDash([])
+        // its threads all end on the picked star and would bury it
+        for (const [n, r, body] of picked) {
+          ctx.globalAlpha = n.cw
+          disc(n.x, n.y, r, body)
+        }
         ctx.globalAlpha = 1
       }
       ctx.restore()
