@@ -12,6 +12,10 @@ film or series, an http `url` a clipping. Only these facts are ever written:
     book      author, pages, isbn, isbn13, year, publisher   (Open Library)
     screen    director, cast, runtime, year, imdbId, genre   (Wikidata)
     clipping  author, published                              (the link's own page)
+    front     link, front: where the book on a note's page leads and its picture
+              (quartz/plugins/transformers/bookFront.ts); every note with an `isbn13` key,
+              guests included. `link` is Bookshop.org when that shop lists the book, else
+              Wikipedia's page on the book, else on its author. Editions and pictures: Bookshop, Inventaire, Open Library's covers.
 
 A key is filled only while empty. A note in the shelf's folder may gain a key its
 folder's template lists; a guest from elsewhere only has its existing keys filled.
@@ -31,6 +35,7 @@ STOP = {"the", "and", "for", "with", "les", "des", "une", "of", "a"}
 BOOK = ("author", "pages", "isbn", "isbn13", "year", "publisher")
 SCREEN = ("director", "cast", "runtime", "year", "imdbId", "genre")
 CLIP = ("author", "published")
+FRONT = ("link", "front")
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 MINUTE = "http://www.wikidata.org/entity/Q7727"
 
@@ -199,24 +204,125 @@ def book(title: str, fm: dict, body: str, model: str | None) -> dict:
     return found
 
 
-def wikidata(**params) -> dict:
-    # Wikidata answers 429 to a burst: one call a second, and its Retry-After honoured
+def pictured(url: str) -> bool:
+    """The address answers with a real picture (a missing cover is a 404, an SVG or a dot)."""
+    req = urllib.request.Request(url, headers={"User-Agent": "loci-props/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.headers.get_content_type() in ("image/jpeg", "image/png", "image/webp") and len(r.read()) > 2000
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        raise  # a refusal is not "no such book": the note waits for the next run
+
+
+def shop_front(isbn: str) -> str:
+    # the shop's pages turn scripts away, its picture server does not, and it holds a front only for a book on sale
+    return f"https://images-us.bookshop.org/ingram/{isbn}.jpg?height=500"
+
+
+INVENTAIRE = "https://inventaire.io"
+
+
+def written_by(author: str, text: str) -> bool:
+    """The first author's surname is in the text; a note with no real author has nothing to check."""
+    names = words(author.split(",")[0]) - {"anonymous", "god", "unknown"}
+    return not names or bool(names & words(text))
+
+
+def editions(title: str, author: str, isbn: str) -> list[tuple[str, str]]:
+    """(isbn13, picture address) of the book's editions on Inventaire, the note's own first."""
+    ents = lambda uris: ask(f"{INVENTAIRE}/api/entities", action="by-uris", uris="|".join(uris))["entities"]
+    claim = lambda e, p: (e.get("claims", {}).get(p) or [""])[0]
+    own, work = [], ""
+    if isbn:
+        for e in ents([f"isbn:{isbn}"]).values():
+            own, work = [e], claim(e, "wdt:P629")
+    if not work:
+        hits = ask(f"{INVENTAIRE}/api/search", types="works", search=f"{title} {author.split(',')[0]}", lang="en", limit=5)["results"]
+        for h in (h for h in hits if titled(title, h["label"])):
+            e = next(iter(ents([h["uri"]]).values()))
+            writers = ents(e["claims"]["wdt:P50"]) if e.get("claims", {}).get("wdt:P50") else {}
+            if writers and written_by(author, " ".join(v for w in writers.values() for v in w.get("labels", {}).values())):
+                work = h["uri"]
+                break
+    if work:
+        uris = ask(f"{INVENTAIRE}/api/entities", action="reverse-claims", property="wdt:P629", value=work)["uris"]
+        own += [e for e in ents(uris[:30]).values() if e not in own] if uris else []
+    # a translation is another front and another shop page: keep the editions whose title is the note's
+    return [(claim(e, "wdt:P212").replace("-", ""), f"{INVENTAIRE}{e['image']['url']}" if e.get("image", {}).get("url") else "")
+            for i, e in enumerate(own) if (isbn and i == 0) or titled(title, claim(e, "wdt:P1476"))]
+
+
+def wikipedia(title: str, author: str) -> str | None:
+    """The page on the book, else on its author; a page counts only when it names both."""
+    q = urllib.parse.quote
+    about = None
+    for lang in ("en", "fr"):
+        hits = ask(f"https://{lang}.wikipedia.org/w/api.php", action="query", list="search", srlimit=5,
+                        srsearch=f"{title} {author.split(',')[0]}")["query"]["search"]
+        for h in hits:
+            page = f"https://{lang}.wikipedia.org/wiki/{q(h['title'].replace(' ', '_'))}"
+            if titled(title, h["title"]) and written_by(
+                    author, fetch(f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{q(h['title'].replace(' ', '_'), safe='')}").get("extract", "")):
+                return page
+            # the search holds every word of the title, so this page of the author's name lists the book
+            if author and words(h["title"]) == words(author.split(",")[0]):
+                about = about or page
+    return about
+
+
+def front(title: str, fm: dict, body: str, model: str | None) -> dict:
+    author = fm.get("author")
+    author = ", ".join(author) if isinstance(author, list) else str(author or "")
+    isbn = str(fm.get("isbn13") or "").replace("-", "")
+    if isbn and pictured(shop_front(isbn)):
+        return {"link": f"https://bookshop.org/book/{isbn}", "front": shop_front(isbn)}
+    known = editions(title, author, isbn)
+    isbns = list(dict.fromkeys(i for i, _ in known if len(i) == 13 and i != isbn))
+    sold = next((i for i in isbns[:12] if pictured(shop_front(i))), None)
+    found: dict = {}
+    if link := f"https://bookshop.org/book/{sold}" if sold else wikipedia(title, author):
+        found["link"] = link
+    # the note's own edition first, then the one on sale, then any other
+    pictures = [f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"] if isbn else []
+    pictures += ([shop_front(sold)] if sold else []) + [p for _, p in known if p]
+    if pic := next((p for p in pictures if pictured(p)), None):
+        found["front"] = pic
+    return found
+
+
+REFUSED: set[str] = set()  # the sites that asked this run to stay away for longer than a minute
+
+
+def ask(api: str, **params) -> dict:
+    # these catalogues answer 429 to a burst: one call a second, and their Retry-After honoured
+    host = urllib.parse.urlsplit(api).netloc
+    if host in REFUSED:
+        raise OSError(f"{host} asked for a pause; the next run tries again")
     for attempt in range(4):
         time.sleep(1)
         try:
-            got = fetch(WIKIDATA + "?" + urllib.parse.urlencode({"format": "json", **params}))
+            got = fetch(api + "?" + urllib.parse.urlencode({"format": "json", **params}))
             if "error" in got and "too busy" in str(got["error"].get("info", "")) and attempt < 3:
                 time.sleep(10)  # its search cluster sheds load for a while; a later try gets through
                 continue
             if "error" in got:
                 # an error reply is not an empty search: reading it as one would call a known film unknown
-                raise ValueError(f"wikidata: {got['error'].get('info', got['error'])}")
+                raise ValueError(f"{api}: {got['error'].get('info', got['error'])}")
             return got
         except urllib.error.HTTPError as e:
-            if e.code != 429 or attempt == 3:
+            pause = int(e.headers.get("Retry-After") or 10) if e.code == 429 else 0
+            if pause > 60:
+                REFUSED.add(host)
+            if not 0 < pause <= 60 or attempt == 3:
                 raise
-            time.sleep(int(e.headers.get("Retry-After") or 10))
+            time.sleep(pause)
     raise AssertionError("unreachable")
+
+
+def wikidata(**params) -> dict:
+    return ask(WIKIDATA, **params)
 
 
 def label(e: dict) -> str:
@@ -356,7 +462,7 @@ def clipping(title: str, fm: dict, body: str, model: str | None) -> dict:
     return page_facts(page, url)
 
 
-LOOKUP = {"book": (book, BOOK), "screen": (screen, SCREEN), "clipping": (clipping, CLIP)}
+LOOKUP = {"book": (book, BOOK), "screen": (screen, SCREEN), "clipping": (clipping, CLIP), "front": (front, FRONT)}
 
 
 def gaps(note: Path, adds: set[str]) -> tuple[str | None, list[str], dict, str]:
@@ -392,12 +498,14 @@ def main() -> None:
             k, keys, fm, body = gaps(note, adds)
             if keys:
                 todo.append((note, k, keys, fm, body))
+            if "isbn13" in fm and (missing := [key for key in FRONT if empty(fm.get(key))]):
+                todo.append((note, "front", missing, fm, body))
     if args.plan:
         for note, k, keys, _, _ in todo:
             print(f"{k}: {note.relative_to(args.vault)}: {', '.join(keys)}")
         return
 
-    model = loaded_chat_model() if any(k != "clipping" for _, k, _, _, _ in todo) else None
+    model = loaded_chat_model() if any(k in ("book", "screen") for _, k, _, _, _ in todo) else None
     changes = []
     for note, k, keys, fm, body in todo[: args.limit]:
         title = str(fm.get("title") or note.stem)
@@ -411,6 +519,7 @@ def main() -> None:
             continue
         fill = {key: found[key] for key in keys if not empty(found.get(key))}
         if fill:
+            fm.update(fill)  # an ISBN found now serves the note's front next
             changes.append((note, fill))
             print(f"found {note.stem}: {fill}", flush=True)
     if not changes or args.dry:
@@ -421,8 +530,8 @@ def main() -> None:
                       for n, f in changes)
     ledger(args.vault, (
         f"## {datetime.date.today()} — Properties filled by the props job\n\n"
-        f"* **Update (bulk, {len(changes)} notes)**: empty frontmatter keys filled from Open Library, Wikidata or the "
-        f"clipping's own page by `loci/scripts/props.py`; a key that had a value is never touched, no other line "
+        f"* **Update (bulk, {len(changes)} notes)**: empty frontmatter keys filled from Open Library, Wikidata, Bookshop.org, "
+        f"Inventaire, Wikipedia or the clipping's own page by `loci/scripts/props.py`; a key that had a value is never touched, no other line "
         f"changes.\n{lines}\n\n"
     ))
     for note, fill in changes:

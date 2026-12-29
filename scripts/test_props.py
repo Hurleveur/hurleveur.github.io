@@ -75,6 +75,40 @@ assert asked("<think>maybe 1</think>2", famous=False) == 1
 assert asked("", famous=True, model=None) == 0
 assert asked("", famous=False, model=None) == "2 works match and no chat model is loaded to choose"
 
+# where a book's front leads: the shop when it holds a front for the ISBN, else another edition it sells,
+# else Wikipedia; its picture is the note's own edition first
+def fronted(fm: dict, on_sale: set[str], known=(), wiki="https://en.wikipedia.org/wiki/B", covers=()) -> dict:
+    there = lambda url: any(props.shop_front(i) == url for i in on_sale) or any(c in url for c in covers)
+    with mock.patch.object(props, "pictured", there), mock.patch.object(props, "editions", lambda *a: list(known)), \
+            mock.patch.object(props, "wikipedia", lambda *a: wiki):
+        return props.front("B", fm, "", None)
+A1, A2 = "9780316556347", "9780735211292"
+shop = lambda i: {"link": f"https://bookshop.org/book/{i}", "front": props.shop_front(i)}
+assert fronted({"isbn13": int(A1)}, {A1}) == shop(A1)
+assert fronted({"isbn13": None}, {A2}, [(A1, ""), (A2, "")]) == shop(A2)
+got = fronted({"isbn13": A1}, {A2}, [(A1, ""), (A2, "")], covers=[f"b/isbn/{A1}"])
+assert got["link"] == shop(A2)["link"] and "covers.openlibrary.org" in got["front"], got
+assert fronted({"isbn13": A1}, set(), [(A1, "https://inv/x")], covers=["inv/x"]) == \
+    {"link": "https://en.wikipedia.org/wiki/B", "front": "https://inv/x"}
+assert fronted({"isbn13": None}, set(), wiki=None) == {}
+assert props.written_by("Chris Voss, Tahl Raz", "a book by Christopher Voss") and not props.written_by("Will Storr", "by Dan Ariely")
+assert props.written_by("Anonymous", "the holy book")
+
+# a site that asks for half an hour of quiet is asked once, not once a note
+calls = []
+def refuse(url):
+    calls.append(url)
+    raise props.urllib.error.HTTPError(url, 429, "Too Many Requests", {"Retry-After": "1800"}, None)
+with mock.patch.object(props, "fetch", refuse), mock.patch.object(props.time, "sleep", lambda s: None):
+    for _ in range(3):
+        try:
+            props.ask("https://inventaire.io/api/search")
+            raise AssertionError("a refusal must not read as an empty answer")
+        except OSError:
+            pass
+assert len(calls) == 1, calls
+props.REFUSED.clear()
+
 with tempfile.TemporaryDirectory() as d:
     v = Path(d)
     (v / "Shared/TV").mkdir(parents=True)

@@ -103,7 +103,9 @@ describe("Cover figure", () => {
     const file = {
       data: { frontmatter, slug: "shared/tv/matrix", relativePath: "Shared/TV/Matrix.md" },
     }
-    const ctx = { allFiles: ["Shared/TV/Attachments/c.webp", "Shared/TV/Matrix.md"] }
+    const ctx = {
+      allFiles: ["Shared/TV/Attachments/c.webp", "Shared/TV/My Book.pdf", "Shared/TV/Matrix.md"],
+    }
     const plugin = (Cover().htmlPlugins!(ctx as never)[0] as () => (t: Root, f: never) => void)()
     plugin(tree, file as never)
     return {
@@ -129,17 +131,28 @@ describe("Cover figure", () => {
     assert.equal(draw({ cover: "[[gone.webp]]" }).fig, undefined)
   })
 
-  test("a book's front stands on its drawn cover and links to a public catalogue", () => {
+  test("a book's front stands on its drawn cover and links where the note says", () => {
     const drawn = { cover: "[[c.webp]]", "cover-by": "Drawn by a local AI" }
     const front = (fm: Record<string, unknown>) =>
       draw({ ...drawn, ...fm }).fig!.children[1] as Element | undefined
     assert.equal(front({}), undefined, "a film has no isbn13 key")
-    const known = front({ isbn13: 9780316556347, title: "Circe" })!
-    assert.equal(known.properties.href, "https://openlibrary.org/isbn/9780316556347")
-    assert.match(String((known.children[0] as Element).properties.src), /isbn\/9780316556347-L/)
-    const unknown = front({ isbn13: null, title: "Q & A", author: ["X", "Y"] })!
-    assert.equal(unknown.properties.href, "https://openlibrary.org/search?q=Q+%26+A")
-    assert.equal(unknown.children.length, 0, "the cloth cover alone")
+    const link = "https://bookshop.org/book/9780316556347"
+    const known = front({ isbn13: null, title: "Circe", link, front: "https://a.b/c.jpg" })!
+    assert.equal(known.properties.href, link)
+    assert.equal(known.properties.title, "Circe, on Bookshop.org")
+    assert.equal((known.children[0] as Element).properties.src, "https://a.b/c.jpg")
+    const wiki = front({ isbn13: null, link: "https://fr.wikipedia.org/wiki/X" })!
+    assert.match(String(wiki.properties.title), /on Wikipedia$/)
+    for (const bad of [null, "", "javascript:alert(1)", "https://", "[[a note]]"]) {
+      const bare = front({ isbn13: null, title: "Q & A", author: ["X", "Y"], link: bad })!
+      assert.equal(bare.tagName, "span", "no link, no dead click")
+      assert.equal(bare.properties.href, undefined)
+      assert.equal(bare.children.length, 0, "the cloth cover alone")
+    }
+    const own = front({ isbn13: null, book: "[[My Book.pdf]]" })!
+    assert.equal(own.properties.href, "../../shared/tv/my-book.pdf")
+    assert.equal(own.properties.title, "Read My Book")
+    assert.equal(own.tagName, "a")
     assert.equal(front({ isbn13: null, "cover-by": "" }), undefined, "a photo is its own front")
   })
 })

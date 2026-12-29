@@ -95,6 +95,17 @@ export const Cover: QuartzTransformerPlugin = () => ({
         }
         // a photo of the book is already its front: only a drawn scene gets the real one
         const front = credit?.startsWith("Drawn") && bookFront(file.data.frontmatter, here)
+        // `book:` names the text itself in the vault: the front then opens it, and the
+        // Assets emitter publishes it because this link points at it
+        const text = coverTarget(file.data.frontmatter?.book)
+        const own = text && resolveCover(text, file.data.relativePath as FilePath, ctx.allFiles)
+        if (front && own) {
+          front.tagName = "a"
+          front.properties.target = "_blank"
+          front.properties.href = resolveRelative(here, slugifyFilePath(own))
+          front.properties.title =
+            front.properties.ariaLabel = `Read ${text.replace(/^.*\/|\.\w+$/g, "")}`
+        }
         if (front) figure.children.push(front)
         tree.children.unshift(figure)
       },

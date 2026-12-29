@@ -811,18 +811,18 @@ figure.note-cover:has(> .book-front) {
   }
 
   // the credit is the scene's, not the book's
-  &:has(> .book-front:hover)::after {
+  &:has(> .book-front[href]:hover)::after {
     opacity: 0;
   }
 }
 
-a.book-front {
+:is(a, span).book-front {
+  display: block;
   --thick: clamp(0.8rem, 2.2vw, 1.5rem);
   position: relative;
   z-index: 1;
   place-self: end start;
   width: clamp(5rem, 18%, 9.25rem);
-  aspect-ratio: 2 / 3;
   margin: 0 0 6% 7%;
   padding: 0;
   background: none;
@@ -838,24 +838,31 @@ a.book-front {
     display: none;
   }
 
+  &:not(:has(> img)) {
+    aspect-ratio: 2 / 3;
+  }
+
   > img,
   &::before {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
     margin: 0;
     border-radius: 1px 3px 3px 1px;
     transform: translateZ(calc(var(--thick) / 2));
   }
 
+  // the book takes the shape of its own front, none of it cut
   > img {
-    object-fit: cover;
+    display: block;
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto 2 / 3;
   }
 
   // a book no catalogue has a picture of: bound in cloth, its title stamped in gold
   &::before {
     content: attr(data-title) "\A\A" attr(data-author);
+    position: absolute;
+    inset: 0;
     box-sizing: border-box;
     padding: 18% 10% 8% 14%;
     overflow: hidden;
@@ -881,7 +888,7 @@ a.book-front {
     transform: translateX(-2px) rotateY(90deg);
   }
 
-  &:hover,
+  &[href]:hover,
   &:focus-visible {
     transform: perspective(60rem) rotateY(-7deg) scale(1.08);
     box-shadow: 0.7rem 1.4rem 2.4rem rgba(20, 16, 10, 0.6);

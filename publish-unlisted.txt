@@ -7,3 +7,5 @@
 # robots noindex tag. Not secret: this file and the gh-pages branch are public.
 
 borrowed-ai.html
+# opened by the book on its note (`book:`, bookFront.ts); Basore 1932, public domain in the US
+Library/Attachments/On the shortness of life.pdf
