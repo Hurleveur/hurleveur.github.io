@@ -40,6 +40,13 @@ SCENES = {
     "rows of small warm lamps climb with a tall ladder, everything in shades of indigo.",
     "meaning": "The bright milky way stands upright in a violet night sky, over a perfectly still lake that mirrors it, "
     "one small lone tree on the shore, everything in shades of purple.",
+    # the three openings behind the brain lead to pages, not rooms
+    "pollinate": "One giant round purple allium flower fills the middle of the picture from side to side, on a tall green "
+    "stem above a meadow of violet flowers, and one big fluffy golden bumblebee sits on top of it, lilac morning sky.",
+    "chakras": "A perfectly still dark lake at deep blue dusk with low silver mist, a narrow stone path runs straight "
+    "across the water into the mist, dark empty sky with a few faint stars.",
+    "compendium": "One huge glowing antique parchment globe, engraved with fine golden star charts, fills the middle of "
+    "the picture from side to side, floating in a dark teal evening sky above scattered old book pages.",
 }
 
 # the back wall seen between two columns, traced by hand on rotunda.png: from the cornice's left end
@@ -56,9 +63,20 @@ BAYS = {
         [(1059.5,373),(1121.5,355),(1124.5,400),(1129,450),(1134,500),(1139,550),(1143,590),(1140,596),(1138,602),(1087,600),(1084,592),(1080.5,586),(1078,550),(1074,500),(1069,450),(1064,400)],
         [(1157,346),(1209,329),(1216,400),(1221,450),(1226,500),(1234,550),(1240,599),(1237,603),(1198,603),(1194,597),(1191,590),(1184.5,550),(1175.5,500),(1170,450),(1164,400)],
     ],
+    # under the brain: their tops follow its painted edge, and the arch's the stem that hangs into it
+    "pollinate": [[(517,400),(526,403),(540,404),(566,403),(565.5,450),(565,500),(564.5,550),(564,584),(562,587),(562,594),(518,594),(518,587),(514.5,583),(515,550),(516,500),(517,450)]],
+    "chakras": [[(656,480),(658,471),(663,464),(670,459),(679,455),(687,453.5),(693,461),(702,470),(709,479),(715,488),(721,500),(721,550),(721,590.5),(655.5,590.5),(656,550)]],
+    "compendium": [[(812,484),(823,477),(833,466),(841,452),(845,442),(863,440),(864,470),(865,500),(866,550),(867,583),(863,586),(863,594),(815,594),(815,587),(813,583),(812.5,550),(812,500)]],
+}
+# the wall those openings are cut in, where the brain hides its top corners
+WALLS = {
+    "pollinate": [(517,392),(567,392),(564,596),(514,596)],
+    "chakras": [(656,450),(721,450),(721,591),(656,591)],
+    "compendium": [(812,392),(862,392),(867,596),(812,596)],
 }
 # fmt: on
 WIDE, TALL = 336, 768  # each room is painted in a strip of the hall this wide, centred on its bays
+VISITOR = [(687,630),(692,634),(692,641),(699,647),(700,672),(697,676),(695,706),(680,706),(679,676),(675,672),(676,647),(682,641),(682,634)]  # fmt: skip
 W, H = WIDE * K, TALL * K
 
 
@@ -107,16 +125,45 @@ def blur(a: np.ndarray, r: float) -> np.ndarray:
     return np.asarray(small.filter(ImageFilter.GaussianBlur(r / 4)).resize((W, H), Image.BILINEAR), float) / 255
 
 
-def paint(room: str, polys: list):
+def chakras(scene: Image.Image) -> Image.Image:
+    """Seven lights one above the other, root to crown, in the rooms' own colours (COLORS in vaultbrain.js)."""
+    w, h = scene.size
+    yy, xx = np.mgrid[0:h, 0:w]
+    a = np.asarray(scene, float) / 255 * 0.75
+    pigments = ["#e0563c", "#e88a35", "#ecc04c", "#7fbf70", "#4f95dc", "#6a6fdc", "#b07ae0"]
+    for i, c in enumerate(pigments):
+        rgb = np.array([int(c[j : j + 2], 16) for j in (1, 3, 5)]) / 255
+        d = np.hypot(xx - w * 0.5, yy - h * (0.92 - 0.125 * i))
+        r = h * 0.034
+        a += rgb * (np.exp(-((d / (r * 2.6)) ** 2)) * 0.55)[..., None]
+        disc = np.clip((r - d) / 3 + 0.5, 0, 1)[..., None]
+        core = rgb + (1 - rgb) * np.exp(-((d / (r * 0.6)) ** 2))[..., None] * 0.75
+        a = a * (1 - disc) + core * disc
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8"))
+
+
+def fitted(scene: Image.Image, quad) -> Image.Image:
+    """The middle of the scene, in the proportions of the wall it goes on."""
+    ratio = (quad[1][0] - quad[0][0]) / (quad[3][1] - quad[0][1]) * 1.15  # a little squeezed, to keep the whole globe
+    w, h = scene.size
+    cw, ch = min(w, h * ratio), min(h, w / ratio)
+    return scene.crop((int((w - cw) / 2), int((h - ch) / 2), int((w + cw) / 2), int((h + ch) / 2)))
+
+
+def paint(room: str, polys: list, wall=None):
     """The room's view in its strip of the hall (colour, premultiplied) and its bays' mask."""
     scene = Image.open(HERE / f"bays/{room}.webp").convert("RGB")
+    if wall:
+        scene = fitted(scene, wall)
+    if room == "chakras":
+        scene = chakras(scene)
     mask, view = np.zeros((H, W)), np.zeros((H, W, 3))
     for i, poly in enumerate(polys):
         m = outline(poly)
         # two bays look out on one landscape, each on its own part of it
         w, n = scene.width, len(polys)
         part = scene.crop((int(w * i / n), 0, int(w * (i + 1) / n), scene.height)) if n > 1 else scene
-        v = warp(part, corners(poly))
+        v = warp(part, wall or corners(poly))
         # the opening is as deep as a wall: dark along the columns and under the cornice, while the
         # floor runs on into the view
         left, right = sorted(p for p in poly if p[1] == 550)
@@ -139,10 +186,17 @@ def main() -> None:
         xs = [x for p in BAYS[room] for x, _ in p]
         ox = int((min(xs) + max(xs) - WIDE) / 2)
         polys = [[(x - ox, y) for x, y in p] for p in BAYS[room]]
-        view, mask = paint(room, polys)
+        wall = [(x - ox, y) for x, y in WALLS[room]] if room in WALLS else None
+        view, mask = paint(room, polys, wall)
         yy, xx = np.mgrid[0:H, 0:W] / K
         # the pool, with polished marble round it
         water = np.clip((1 - ((xx + ox - 688) / 484) ** 2 - ((yy - 652) / 47) ** 2) * 6, 0, 1)
+
+        seen = np.asarray(halls["rotunda"].crop((ox, 0, ox + WIDE, TALL)).convert("L").resize((W, H), Image.BICUBIC), float) / 255
+        if wall:
+            # the brain hangs in front: its painted glow (the day hall's is the wider) stays over the view
+            front = blur(np.clip((seen - np.median(seen[mask > 0.9]) - 0.04) / 0.3, 0, 1), K)
+            view, mask = view * (1 - front)[..., None], mask * (1 - front)
 
         # at rest: the same view as if cut in the wall, in the stone's own greys with a breath of its colour
         small = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).resize((WIDE, TALL), Image.LANCZOS), float) / 255
@@ -155,15 +209,15 @@ def main() -> None:
         tint = v1 / np.maximum(v1.max(-1, keepdims=True), 0.05)
         stone = stone * (0.72 + 0.28 * tint)
         for n in hall:
-            wall = hall[n][:, ox : ox + WIDE]
-            marble = wall / np.maximum(np.median(wall[m1[..., 0] > 0.9], 0), 0.05)
-            wall[:] = wall * (1 - 0.8 * m1) + stone * np.clip(marble, 0.7, 1.25) * 0.8 * m1
+            stones = hall[n][:, ox : ox + WIDE]
+            marble = stones / np.maximum(np.median(stones[m1[..., 0] > 0.9], 0), 0.05)
+            stones[:] = stones * (1 - 0.8 * m1) + stone * np.clip(marble, 0.7, 1.25) * 0.8 * m1
 
         # lit: full colour, spilling on the columns and floor beside it and mirrored in the pool
         mean = view.sum((0, 1)) / mask.sum()
         glow_c = blur(view, 16 * K) / np.maximum(blur(mask, 16 * K)[..., None], 0.02)
         glow_c = np.clip(glow_c * 1.5, 0, 1)
-        glow = np.clip(blur(mask, 13 * K) * 1.1, 0, 0.6) * (1 - mask)
+        glow = np.clip(blur(mask, 13 * K) * 1.1, 0, 0.6) * (1 - mask) * (0.5 if wall else 1)
         # the pool's far rim is the mirror's edge; the picture sinks into the water away from it
         edge = max(y for p in BAYS[room] for _, y in p) + 6
         shift = int(edge * 2 * K)
@@ -173,7 +227,11 @@ def main() -> None:
         ok = src >= 0
         mirror[rows[ok]], mm[rows[ok]] = view[src[ok]], mask[src[ok]]
         mirror, mm = blur(mirror, 2.2 * K), blur(mm, 2.2 * K)
+        # the visitor stands in front of the water: nothing is mirrored over them
+        man = Image.new("L", (W, H))
+        ImageDraw.Draw(man).polygon([((x - ox) * K, y * K) for x, y in VISITOR], fill=255)
         fall = np.clip(1 - (yy - edge) / 150, 0, 1) * np.clip((yy - edge) / 5, 0, 1) * (0.3 + 0.55 * water)
+        fall *= 1 - np.asarray(man, float) / 255 * np.clip((0.25 - seen) / 0.08, 0, 1)
         lit_view = np.clip(view * 1.12, 0, 1)
         rgb_p = lit_view + glow_c * (glow * (1 - fall * mm))[..., None] + mirror * fall[..., None]
         alpha = np.clip(mask + (1 - mask) * (glow * (1 - fall * mm) + mm * fall), 0, 1)

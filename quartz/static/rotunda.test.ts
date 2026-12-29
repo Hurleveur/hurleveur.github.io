@@ -87,10 +87,12 @@ describe("rotunda frieze over the brain canvas", () => {
     }
   })
 
-  test("every carved room has its bay: a picture, and doors inside it", () => {
+  test("every carved room and every page behind the brain has its bay: a picture, and doors inside it", () => {
     const rooms = [...js.match(/const CARVED = \{([^}]+)\}/)![1].matchAll(/(\w+): \[/g)]
     const table = js.slice(js.indexOf("const BAYS = {"), js.indexOf("const ROOM_CREDIT"))
-    for (const [, room] of rooms) {
+    const pages = [...js.match(/const DOORS = \{([\s\S]+?)\n  \}/)![1].matchAll(/^    (\w+): \{/gm)]
+    assert.equal(pages.length, 3, "the three openings behind the brain")
+    for (const [, room] of [...rooms, ...pages]) {
       const row = table.match(
         new RegExp(`${room}: \\{ box: \\[([^\\]]+)\\], bays: \\[([^\\]]+)\\]`),
       )
@@ -105,6 +107,14 @@ describe("rotunda frieze over the brain canvas", () => {
         )
       assert.ok(existsSync(join(here, `static/bays/${room}.webp`)), `${room} has no picture`)
     }
+  })
+
+  test("the chakras light all seven rooms, any other name only its own", () => {
+    const src = js.match(/const lights = (.+)/)![1]
+    const lights = new Function("COLORS", `return ${src}`)({ work: 1, travel: 1 })
+    assert.ok(lights("chakras", "Work") && lights("chakras", "travel") && lights("Work", "Work"))
+    assert.ok(!lights("Work", "travel") && !lights("pollinate", "Work") && !lights(null, "Work"))
+    assert.ok(!lights("chakras", "pollinate"), "the arch would light its neighbours too")
   })
 
   test("the lit bays stay under the brain and out of the pointer's way", () => {

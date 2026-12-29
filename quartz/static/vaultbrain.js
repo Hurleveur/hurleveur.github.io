@@ -80,7 +80,29 @@
     shared: { box: [855, 361, 126, 386], bays: ["884,397 942.5,387 944,400 946,450 949,500 951,550 953,582 950.5,586 950.5,596 894.5,597 894,586 890.5,582 889,550 886,500 884,450"] },
     library: { box: [939, 350, 134, 399], bays: ["966,388 1031,375 1032.5,400 1036,450 1040,500 1043,550 1045,586 1042.5,590 1041,599 987,597 985,587 982,582 980,550 977,500 973,450 968,400"] },
     meaning: { box: [1033, 305, 234, 448], bays: ["1059.5,373 1121.5,355 1124.5,400 1129,450 1134,500 1139,550 1143,590 1140,596 1138,602 1087,600 1084,592 1080.5,586 1078,550 1074,500 1069,450 1064,400", "1157,346 1209,329 1216,400 1221,450 1226,500 1234,550 1240,599 1237,603 1198,603 1194,597 1191,590 1184.5,550 1175.5,500 1170,450 1164,400"] },
+    pollinate: { box: [488, 379, 103, 365], bays: ["517,400 526,403 540,404 566,403 565.5,450 565,500 564.5,550 564,584 562,587 562,594 518,594 518,587 514.5,583 515,550 516,500 517,450"] },
+    chakras: { box: [630, 435, 117, 299], bays: ["656,480 658,471 663,464 670,459 679,455 687,453.5 693,461 702,470 709,479 715,488 721,500 721,550 721,590.5 655.5,590.5 656,550"] },
+    compendium: { box: [786, 423, 106, 320], bays: ["812,484 823,477 833,466 841,452 845,442 863,440 864,470 865,500 866,550 867,583 863,586 863,594 815,594 815,587 813,583 812.5,550 812,500"] },
   }
+  // the three openings behind the brain lead to pages: where to, and what a hover says of them.
+  // `note` is the page's slug, whose own description is said and without which there is no door
+  const DOORS = {
+    pollinate: {
+      href: "/meaning/world-change/change-the-world",
+      label: "Pollinate Web",
+      say: "Pollinate Web: how to change the world",
+      tint: "#86679f",
+    },
+    chakras: { href: "/chakras", label: "Chakras", note: "chakras", tint: "#c9a24a" },
+    compendium: {
+      href: "/knowledge-compendium",
+      label: "Human Knowledge Compendium",
+      say: "The Compendium: fifty plates of knowledge",
+      tint: "#c9a24a",
+    },
+  }
+  // whether a room is lit by what the highlight bus names: itself, or the chakras, which are all seven
+  const lights = (lit, name) => lit === name || (lit === "chakras" && name.toLowerCase() in COLORS)
   // the rooms' own pictures are drawn like the covers, and say so the same way
   const ROOM_CREDIT = "Drawn by a local AI (Z-Image-Turbo), run on my own machine"
 
@@ -972,7 +994,7 @@
       }
       if (local) return
       for (const f of folders) {
-        const to = f === hlFolder ? hlAmp : 0
+        const to = lights(hlFolder, f) ? hlAmp : 0
         hlW[f] += (to - hlW[f]) * k
         hlLeft = Math.max(hlLeft, Math.abs(to - hlW[f]))
         if (hlW[f] > hlMax) hlMax = hlW[f]
@@ -1977,10 +1999,12 @@
       descBox.setAttribute("aria-hidden", "true")
       document.getElementById("vault-brain")?.appendChild(descBox)
       const showDesc = (folder) => {
-        const desc = folder && data[folder + "/index"]?.description
+        const door = DOORS[folder]
+        const note = door ? door.note : folder + "/index"
+        const desc = folder && (door?.say ?? data[note]?.description)
         descBox.classList.toggle("on", !!desc)
         if (!desc) return
-        descBox.style.setProperty("--tint", folderColor(folder))
+        descBox.style.setProperty("--tint", door ? door.tint : folderColor(folder))
         descBox.style.width = "" // back to the cap, so the lines re-break for this sentence
         descBox.replaceChildren(
           ...desc.split(" ").flatMap((word, i) => {
@@ -2021,6 +2045,43 @@
         r.setAttribute("height", h)
         return r
       }
+      // a link of the frieze that lights `name` and opens its bay between the columns
+      const link = (name, key, href, label) => {
+        const a = document.createElementNS(NS, "a")
+        a.setAttribute("href", href)
+        a.setAttribute("class", "frieze-word")
+        a.setAttribute("aria-label", label)
+        a.dataset.folder = name
+        // same touch-contact-reads-as-hover issue as onMove above: a tap on
+        // the word must not flash its description before the click navigates
+        a.addEventListener("pointerenter", (e) => {
+          if (e.pointerType !== "touch") hlEmit(name)
+        })
+        a.addEventListener("pointerleave", (e) => {
+          if (e.pointerType !== "touch") hlEmit(null)
+        })
+        a.addEventListener("focus", () => a.matches(":focus-visible") && hlEmit(name))
+        a.addEventListener("blur", () => hlEmit(null))
+        if (BAYS[key]) {
+          const { box, bays } = BAYS[key]
+          const view = views.appendChild(document.createElement("img"))
+          view.alt = ""
+          view.loading = "lazy" // before src: never fetched where the bays are hidden
+          view.decoding = "async"
+          view.dataset.folder = name
+          const pct = (v, i) => (v / (i % 2 ? 768 : 1376)) * 100 + "%"
+          const [left, top, width, height] = box.map(pct)
+          Object.assign(view.style, { left, top, width, height })
+          view.src = `/static/bays/${key}.webp`
+          // the opening is the room's door as much as its name is
+          for (const points of bays) {
+            const door = a.appendChild(document.createElementNS(NS, "polygon"))
+            door.setAttribute("points", points)
+            door.setAttribute("fill", "transparent")
+          }
+        }
+        return svg.appendChild(a)
+      }
       for (const folder of folders) {
         const key = folder.toLowerCase()
         // ponytail: a room not carved into the image gets no word; carve it
@@ -2037,20 +2098,8 @@
         img.setAttribute("width", w)
         img.setAttribute("height", h)
         defs.appendChild(mask)
-        const a = document.createElementNS(NS, "a")
-        a.setAttribute("href", "/" + folder + "/")
-        a.setAttribute("class", "frieze-word")
-        a.setAttribute("aria-label", folder.replace(/-/g, " "))
-        a.dataset.folder = folder
+        const a = link(folder, key, "/" + folder + "/", folder.replace(/-/g, " "))
         a.style.setProperty("--tint", folderColor(folder))
-        // same touch-contact-reads-as-hover issue as onMove above: a tap on
-        // the word must not flash its description before the click navigates
-        a.addEventListener("pointerenter", (e) => {
-          if (e.pointerType !== "touch") hlEmit(folder)
-        })
-        a.addEventListener("pointerleave", (e) => {
-          if (e.pointerType !== "touch") hlEmit(null)
-        })
         // the glyphs: a box of the word's colour, cut to the carving. Twice, at
         // rest and lit, so lighting a word only fades between two finished
         // pictures; easing one copy's glow redrew the whole hall every frame
@@ -2064,33 +2113,17 @@
         // A fill attribute beats the colour the <a> hands down; transparent
         // still counts as painted, so it takes the pointer.
         a.appendChild(rect(x, y, w, h)).setAttribute("fill", "transparent")
-        a.addEventListener("focus", () => a.matches(":focus-visible") && hlEmit(folder))
-        a.addEventListener("blur", () => hlEmit(null))
-        if (BAYS[key]) {
-          const { box, bays } = BAYS[key]
-          const view = views.appendChild(document.createElement("img"))
-          view.alt = ""
-          view.loading = "lazy" // before src: never fetched where the bays are hidden
-          view.decoding = "async"
-          view.dataset.folder = folder
-          const pct = (v, i) => (v / (i % 2 ? 768 : 1376)) * 100 + "%"
-          const [left, top, width, height] = box.map(pct)
-          Object.assign(view.style, { left, top, width, height })
-          view.src = `/static/bays/${key}.webp`
-          // the opening is the room's door as much as its name is
-          for (const points of bays) {
-            const door = a.appendChild(document.createElementNS(NS, "polygon"))
-            door.setAttribute("points", points)
-            door.setAttribute("fill", "transparent")
-          }
-        }
-        svg.appendChild(a)
       }
+      for (const [key, { href, label, note }] of Object.entries(DOORS))
+        if (!note || data[note]) link(key, key, href, label).setAttribute("data-router-ignore", "")
       // the brain echoes back: hovering a section star lights its word — and
       // rides the same bus, so a star and its room name both raise the panel
       const onHl = (e) => {
         ;[...svg.querySelectorAll(".frieze-word"), ...views.children].forEach((w) => {
-          const on = w.dataset.folder === e.detail
+          const on = lights(e.detail, w.dataset.folder)
+          // the seven light one after another, root to crown
+          const nth = e.detail === "chakras" && on ? folders.indexOf(w.dataset.folder) : 0
+          w.style.setProperty("--late", Math.max(0, nth) * 0.09 + "s")
           w.classList.toggle("hl", on)
           w.classList.toggle("hl-soft", on && !!e.soft)
         })

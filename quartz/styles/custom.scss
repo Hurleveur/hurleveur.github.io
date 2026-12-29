@@ -2124,6 +2124,7 @@ body[data-slug="index"] {
       .lit {
         will-change: opacity;
         transition: opacity 0.2s ease;
+        transition-delay: var(--late, 0s);
       }
 
       .lit {
@@ -2169,6 +2170,7 @@ body[data-slug="index"] {
       opacity: 0;
       will-change: opacity;
       transition: opacity 0.45s ease;
+      transition-delay: var(--late, 0s);
 
       &.hl {
         opacity: 1;
