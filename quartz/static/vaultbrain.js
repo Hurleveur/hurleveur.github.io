@@ -59,6 +59,37 @@
     return PALETTE[h % PALETTE.length]
   }
 
+  // [x, y, width, height] of each word's mask, rotunda.png px
+  const CARVED = {
+    alignment: [172, 180, 104, 98],
+    work: [278, 262, 59, 52],
+    travel: [340, 295, 70, 46],
+    friends: [413, 321, 75, 40],
+    shared: [902, 317, 86, 43],
+    library: [997, 270, 101, 64],
+    meaning: [1095, 184, 102, 101],
+  }
+
+  // where a room's name sits in the painting, for a card with no picture of its
+  // own: a 300x150 window of rotunda.png with the word near its top, kept off the
+  // brain in the middle. All in % of the window; null for a room not carved there
+  function hallView(room) {
+    if (!Object.hasOwn(CARVED, room)) return null
+    const [x, y, w, h] = CARVED[room]
+    const mid = x + w / 2 - 150
+    const left = x < 688 ? Math.min(mid, 190) : Math.max(mid, 888)
+    const top = y - Math.max(24, 50 - h / 2) // 24: clear of the fade at the top
+    return {
+      "--hall-x": (left / (1376 - 300)) * 100 + "%",
+      "--hall-y": (top / (768 - 150)) * 100 + "%",
+      "--word-x": ((x - left) / 300) * 100 + "%",
+      "--word-y": ((y - top) / 150) * 100 + "%",
+      "--word-w": (w / 300) * 100 + "%",
+      "--word-h": (h / 150) * 100 + "%",
+      "--word": `url(/static/frieze/${room}.png)`,
+    }
+  }
+
   // where a reader walks on from the foot of a note (initNearby): what it links
   // to, then the notes on the same idea (kin, matched at build by the
   // content-index fork's kin.ts, closest first), then what links to it, then its
@@ -1804,16 +1835,6 @@
       const svg = document.createElementNS(NS, "svg")
       svg.setAttribute("viewBox", "0 0 1376 768")
       svg.setAttribute("preserveAspectRatio", "xMidYMid meet")
-      // [x, y, width, height] of each word's mask, rotunda.png px
-      const CARVED = {
-        alignment: [172, 180, 104, 98],
-        work: [278, 262, 59, 52],
-        travel: [340, 295, 70, 46],
-        friends: [413, 321, 75, 40],
-        shared: [902, 317, 86, 43],
-        library: [997, 270, 101, 64],
-        meaning: [1095, 184, 102, 101],
-      }
       const folders = Object.keys(counts).sort(chakraSort)
       frieze.appendChild(svg)
       // the hovered room's folder-note description surfaces in the middle of
@@ -2664,6 +2685,16 @@
         if (data[s].coverBy) img.title = data[s].coverBy
         a.prepend(img)
         a.classList.add("vb-card-has-pic")
+      } else {
+        // no picture: the room's own corner of the hall, its carved name lit
+        const view = hallView(room)
+        if (view) {
+          const hall = document.createElement("span")
+          hall.className = "vb-card-pic vb-card-hall"
+          for (const k in view) hall.style.setProperty(k, view[k])
+          a.prepend(hall)
+          a.classList.add("vb-card-has-pic")
+        }
       }
       nav.append(a)
     }

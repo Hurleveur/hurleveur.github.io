@@ -471,10 +471,37 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
   object-fit: cover;
 }
 
+/* a card without a picture shows its room's corner of the painted hall, placed by
+   hallView() in vaultbrain.js, the carved name lit in the room's colour as on the
+   home page's frieze */
+.vb-card .vb-card-hall {
+  position: relative;
+  // the wash lifts the hall to the paleness of the drawn covers beside it
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.24) 0 0),
+    url("/static/rotunda.webp") var(--hall-x) var(--hall-y) / calc(1376 / 300 * 100%) auto no-repeat;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: var(--word-x);
+    top: var(--word-y);
+    width: var(--word-w);
+    height: var(--word-h);
+    background: var(--room);
+    mask: var(--word) center / 100% 100% no-repeat;
+    mask-mode: luminance;
+  }
+
+  [saved-theme="dark"] & {
+    background-image: none, url("/static/rotunda-night.webp");
+  }
+}
+
 /* a row of doors: the name on the lintel, the view under it, the reason at the
    foot. The five rows (room, title, picture, text, reason) belong to the row of
    cards, so titles, views and reasons line up from one door to the next. A note
-   without a picture gives that height to more of its opening words. */
+   with neither a picture nor a carved room gives that height to more of its text. */
 .vb-nearby:not(.vb-cover-shelf) {
   row-gap: 0;
 
@@ -528,7 +555,6 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
   .vb-card-desc {
     grid-area: 4 / 1 / auto / -1;
     align-self: start;
-    -webkit-line-clamp: 2;
     margin-top: 0.25rem;
   }
 

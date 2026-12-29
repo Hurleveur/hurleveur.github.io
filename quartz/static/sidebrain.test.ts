@@ -1,4 +1,4 @@
-import { readFileSync } from "fs"
+import { existsSync, readFileSync } from "fs"
 import { join, dirname } from "path"
 import { fileURLToPath } from "url"
 import test from "node:test"
@@ -150,6 +150,26 @@ test("seen-page tracking", async (t) => {
 
 // the "Walk on" doors at a note's foot (initNearby) pick from nearby(): run the
 // real function out of the source, the way rotunda.test.ts runs widestLine
+test("a card without a picture shows its room's carved name whole", () => {
+  const src = js.slice(js.indexOf("const CARVED"), js.indexOf("function nearby"))
+  const [carved, view] = new Function(`${src}; return [CARVED, hallView]`)() as [
+    Record<string, number[]>,
+    (room: string) => Record<string, string> | null,
+  ]
+  assert.strictEqual(Object.keys(carved).length, 7)
+  for (const room of Object.keys(carved)) {
+    const v = view(room)!
+    const n = (k: string) => parseFloat(v[k])
+    // the fades take the top 16% and the bottom 12%
+    assert.ok(n("--word-x") >= 0 && n("--word-x") + n("--word-w") <= 100, `${room} cut at a side`)
+    assert.ok(n("--word-y") >= 16 && n("--word-y") + n("--word-h") <= 88, `${room} cut in height`)
+    assert.ok(n("--hall-x") >= 0 && n("--hall-x") <= 100, `${room} looks past the painting`)
+    assert.ok(existsSync(join(here, "..", v["--word"].slice(4, -1))), `${room} has no mask`)
+  }
+  assert.strictEqual(view("chakras"), null)
+  assert.strictEqual(view("constructor"), null)
+})
+
 test("a note's nearby doors", async (t) => {
   const src = js.slice(js.indexOf("function nearby"), js.indexOf("// canvas has no ellipsis"))
   const nearby = new Function(`${src}; return nearby`)() as (
