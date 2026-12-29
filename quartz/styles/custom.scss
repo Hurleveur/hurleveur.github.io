@@ -631,6 +631,76 @@ figure.note-cover[data-by] {
   }
 }
 
+/* a drawn cover is a scene in the hall itself, so on its own page it is the room
+   the title stands in: it takes the place of the header's dome, starts pale behind
+   the title, comes to full strength under it, and dissolves into the page on every
+   side. A photo or a poster has no hall to belong to and keeps its frame. */
+.center:has(article > .markdown-rendered > figure.note-cover[data-by^="Drawn"]) {
+  // how far the picture reaches up behind the title, and where in it the title ends
+  --cover-rise: max(-9.5rem, -19%);
+  --cover-title: 24%;
+
+  // a line of author or tags makes the header taller
+  &:has(> .page-header .content-meta) {
+    --cover-rise: max(-12.4rem, -25%);
+    --cover-title: 34%;
+  }
+
+  // the small lines stand on the picture here: at their usual ink half the covers
+  // take them under 4.5:1 at night
+  > .page-header {
+    z-index: 1;
+
+    .room-plaque a,
+    .content-meta,
+    .note-description,
+    .note-aliases {
+      color: var(--dark);
+    }
+
+    .content-meta a {
+      background: color-mix(in srgb, var(--light) 82%, var(--secondary));
+    }
+  }
+
+  article > .markdown-rendered > figure.note-cover {
+    // the sides stop at the window, and short of the side brain's column
+    margin: var(--cover-rise) max(-1.4rem, calc(50% - 50vw)) 0.75rem;
+
+    img {
+      border-radius: 0;
+      box-shadow: none;
+      mask-image:
+        linear-gradient(
+          to bottom,
+          transparent,
+          rgba(0, 0, 0, 0.3) 10%,
+          rgba(0, 0, 0, 0.32) var(--cover-title),
+          black calc(var(--cover-title) + 20%),
+          black 82%,
+          transparent
+        ),
+        linear-gradient(to right, transparent, black 9%, black 91%, transparent);
+      mask-composite: intersect;
+    }
+
+    // the foot has dissolved into the page: the credit is a line there, not a box
+    &::after {
+      right: 1.4rem;
+      bottom: -0.35rem;
+      padding: 0;
+      background: none;
+      color: var(--darkgray);
+    }
+  }
+}
+
+body:not([data-slug="index"])
+  .center:has(article > .markdown-rendered > figure.note-cover[data-by^="Drawn"])
+  > .page-header::before {
+  display: none;
+}
+
 /* a hover preview keeps the picture small, the words are what it previews */
 .popover figure.note-cover img {
   aspect-ratio: 3 / 1;

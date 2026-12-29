@@ -150,6 +150,15 @@ test("seen-page tracking", async (t) => {
 
 // the "Walk on" doors at a note's foot (initNearby) pick from nearby(): run the
 // real function out of the source, the way rotunda.test.ts runs widestLine
+test("a drawn cover's credit is what the page's styles know it by", () => {
+  const covers = readFileSync(join(here, "../../scripts/covers.py"), "utf8")
+  const scss = readFileSync(join(here, "../styles/custom.scss"), "utf8")
+  const by = [...scss.matchAll(/note-cover\[data-by\^="([^"]+)"\]/g)].map((m) => m[1])
+  assert.ok(by.length >= 2, "custom.scss no longer singles out a drawn cover")
+  const credit = covers.match(/^CREDIT = "([^"]+)"/m)?.[1]
+  assert.ok(credit && by.every((b) => credit.startsWith(b)), `credit is now ${credit}`)
+})
+
 test("a card without a picture shows its room's carved name whole", () => {
   const src = js.slice(js.indexOf("const CARVED"), js.indexOf("function nearby"))
   const [carved, view] = new Function(`${src}; return [CARVED, hallView]`)() as [
