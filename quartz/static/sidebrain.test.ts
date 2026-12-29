@@ -242,6 +242,8 @@ test("a note's nearby doors", async (t) => {
   await t.test("a shared theme opens a door even past a full set of links", () => {
     const links = ["friends/b", "friends/c", "library/next"]
     const full = matched({ ...themed, "library/a": { ...themed["library/a"], links } })
+    // a linked note leaves its place in the matches to one not linked yet
+    assert.ok(!full["library/a"].kin!.some(([s]) => links.includes(s)))
     for (const rand of [() => 0, () => 0.5, () => 0.999]) {
       const picks = nearby(full, "library/a", 3, rand)
       assert.strictEqual(picks.length, 3)
