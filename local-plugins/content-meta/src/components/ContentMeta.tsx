@@ -168,7 +168,11 @@ export default ((opts?: Partial<ContentMetaOptions>) => {
       return (
         <>
           {plaque && (
-            <p class={classNames(displayClass, "room-plaque")} data-room={room}>
+            <p
+              class={classNames(displayClass, "room-plaque")}
+              data-room={room}
+              data-topics={((fileData.topics as string[] | undefined) ?? []).join(" ") || undefined}
+            >
               <a href={resolveRelative(fileData.slug!, `${room}/` as SimpleSlug)}>
                 {room.replace(/-/g, " ")}
               </a>

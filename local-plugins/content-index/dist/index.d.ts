@@ -17,6 +17,7 @@ type ContentDetails = {
     description?: string;
     cover?: string;
     coverBy?: string;
+    topics?: string[];
     kin?: Kin[];
 };
 interface Options {

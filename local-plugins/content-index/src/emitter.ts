@@ -31,6 +31,8 @@ export type ContentDetails = {
   // LOCI PATCH: a note's cover picture (quartz/plugins/transformers/cover.ts), for the cards
   cover?: string;
   coverBy?: string;
+  // LOCI PATCH: a note without a cover shows a picture of its topic on the cards
+  topics?: string[];
   // LOCI PATCH: notes on the same idea, for the "Walk on" doors and the brain (kin.ts)
   kin?: Kin[];
 };
@@ -170,6 +172,7 @@ export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
           // LOCI PATCH: see ContentDetails.cover
           cover: data.cover as string | undefined,
           coverBy: data.coverBy as string | undefined,
+          topics: data.cover ? undefined : (data.topics as string[] | undefined),
         });
         themes.set(slug, labels(frontmatter.themes));
       }

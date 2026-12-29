@@ -37,11 +37,26 @@ export function resolveCover(
   return named.sort((x, y) => shared(y) - shared(x))[0]
 }
 
+/** A note's `topics:` as plain keys: "[[Personal Development]]" is personaldevelopment. */
+export function topicKeys(raw: unknown): string[] {
+  return (Array.isArray(raw) ? raw : [raw])
+    .filter((t): t is string => typeof t === "string")
+    .map((t) =>
+      t
+        .replace(/^.*[|/]/, "")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]/gu, ""),
+    )
+    .filter(Boolean)
+}
+
 export const Cover: QuartzTransformerPlugin = () => ({
   name: "Cover",
   htmlPlugins(ctx) {
     return [
       () => (tree: Root, file) => {
+        // a note without a cover shows a picture of its topic (roomPicture in vaultbrain.js)
+        file.data.topics = topicKeys(file.data.frontmatter?.topics)
         const target = coverTarget(file.data.frontmatter?.cover)
         const here = file.data.slug as FullSlug | undefined
         if (!target || !here) return
@@ -87,5 +102,6 @@ declare module "vfile" {
   interface DataMap {
     cover: string
     coverBy: string
+    topics: string[]
   }
 }

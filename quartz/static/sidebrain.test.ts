@@ -161,9 +161,10 @@ test("a drawn cover's credit is what the page's styles know it by", () => {
 
 test("every room has a picture for its notes without a cover, credited like one", () => {
   const src = js.slice(js.indexOf("const CARVED"), js.indexOf("// where a reader walks on"))
-  const [carved, pic] = new Function(`${src}; return [CARVED, roomPicture]`)() as [
+  const [carved, views, pic] = new Function(`${src}; return [CARVED, VIEWS, roomPicture]`)() as [
     object,
-    (room: string, slug: string, shown: Set<string>) => string | null,
+    Record<string, [string, number]>,
+    (room: string, slug: string, shown: Set<string>, topics?: string[]) => string | null,
   ]
   const rooms = Object.keys(carved)
   assert.strictEqual(rooms.length, 7)
@@ -177,11 +178,63 @@ test("every room has a picture for its notes without a cover, credited like one"
     for (const p of shown)
       assert.ok(existsSync(join(here, p.replace("static/", ""))), `no ${p}: run scripts/rooms.py`)
   }
+  // a topic has its own pictures wherever the note hangs, each of its set reached
+  assert.ok(Object.keys(views).length >= 11)
+  for (const [topic, [set, n]] of Object.entries(views)) {
+    const shown = new Set<string>()
+    for (let i = 0; i < n; i++) shown.add(pic("travel", "travel/a", shown, ["unknown", topic])!)
+    assert.strictEqual(shown.size, n, topic)
+    for (const p of shown) {
+      assert.ok(p.startsWith(`static/rooms/${set}-`), `${topic} shows ${p}`)
+      assert.ok(existsSync(join(here, p.replace("static/", ""))), `no ${p}: run scripts/rooms.py`)
+    }
+  }
+  assert.match(pic("travel", "travel/a", new Set(), ["unknown", "constructor"])!, /travel-\d/)
   assert.strictEqual(pic("chakras", "chakras/a", new Set()), null)
   assert.strictEqual(pic("constructor", "constructor/a", new Set()), null)
   const covers = readFileSync(join(here, "../../scripts/covers.py"), "utf8")
   const credit = covers.match(/^CREDIT = "([^"]+)"/m)?.[1]
   assert.strictEqual(js.match(/const ROOM_CREDIT = "([^"]+)"/)?.[1], credit)
+})
+
+test("a room opens on its gateway, a note without a cover on the picture its card showed", () => {
+  const a = js.indexOf("const CARVED")
+  const pick = js.slice(a, js.indexOf("// where a reader walks on"))
+  const b = js.indexOf("function initRoomView")
+  const src = js.slice(b, js.indexOf("// popover.inline.ts colours", b))
+  const view = (slug: string, clicked: Record<string, string> = {}, topics?: string) => {
+    const set: Record<string, string> = {}
+    const body = {
+      dataset: { slug },
+      style: { setProperty: (k: string, v: string) => (set[k] = v) },
+    }
+    const store = { getItem: (k: string) => clicked[k] ?? null }
+    new Function("document", "sessionStorage", `${pick}; ${src}; initRoomView()`)(
+      { body, querySelector: () => ({ dataset: { topics } }) },
+      store,
+    )
+    return set["--view"]
+  }
+  const scss = readFileSync(join(here, "../styles/custom.scss"), "utf8")
+  const rooms = scss.match(/^\$rooms: (.+);/m)![1].split(", ")
+  assert.strictEqual(rooms.length, 7)
+  for (const room of rooms) {
+    assert.strictEqual(view(`${room}/index`), `url("/static/rooms/${room}-gate.webp")`)
+    assert.ok(
+      existsSync(join(here, `rooms/${room}-gate.webp`)),
+      `no ${room}-gate: run scripts/rooms.py`,
+    )
+    assert.match(
+      view(`${room}/some/note`),
+      new RegExp(`^url\\("/static/rooms/${room}-[123]\\.webp"\\)$`),
+    )
+  }
+  assert.match(view("work/a", {}, "technology business"), /technology-\d/)
+  const other = "static/rooms/work-2.webp"
+  for (const n of ["a", "b", "c"])
+    assert.strictEqual(view(`work/${n}`, { [`vb-view:work/${n}`]: other }), `url("/${other}")`)
+  for (const slug of ["index", "chakras", "tags/index", "readme"])
+    assert.strictEqual(view(slug), "none", slug)
 })
 
 test("a note's nearby doors", async (t) => {

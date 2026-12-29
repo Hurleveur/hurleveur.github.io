@@ -126,37 +126,149 @@ body:not([data-slug="index"]):not([data-slug^="books"]) .center > .page-header {
    frieze's ink, lifted off the stone by a halo */
 $rooms: alignment, work, travel, friends, shared, library, meaning;
 @each $room in $rooms {
-  body[data-slug="#{$room}/index"] .center > .page-header {
-    padding-top: 3.2rem;
+  // [data-slug] three times: the dome's night rule above has as much to outrank
+  body[data-slug][data-slug][data-slug="#{$room}/index"] .center > .page-header {
+    // the gateway's height: half the column, never too low to see through
+    --gate: max(50cqw, 17rem);
+    container-type: inline-size;
+    padding-bottom: 1.4rem; // the picture's credit
     text-align: center;
 
     &::before {
-      height: 13rem;
-      opacity: 0.85;
+      top: -1.2rem;
+      left: max(-1.4rem, calc(50% - 50vw));
+      right: max(-1.4rem, calc(50% - 50vw));
+      height: var(--gate);
+      background: var(--view, none) top / cover no-repeat;
+      opacity: 1;
+      filter: none;
+      mask-image:
+        linear-gradient(
+          to bottom,
+          transparent,
+          rgba(0, 0, 0, 0.8) 10%,
+          black 30%,
+          black 80%,
+          transparent
+        ),
+        linear-gradient(to right, transparent, black 14%, black 86%, transparent);
+
+      // a phone keeps the breadcrumbs in the page, above the picture
+      @media all and ($mobile) {
+        top: 1.6rem;
+      }
     }
 
+    // as tall as the picture, so what follows starts under it
     h1.article-title {
+      box-sizing: border-box;
+      min-height: calc(var(--gate) - 1.4rem);
+      margin: 0;
+      padding-top: 0.4rem;
+
+      // the wall stays marble at night, only dimmer: the ink darkens with it
+      [saved-theme="dark"] & {
+        color: #26221a;
+        text-shadow: 0 0 12px rgba(255, 250, 238, 0.55);
+      }
       font-size: clamp(2rem, 4vw, 2.9rem);
       font-weight: 600;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: #6f6857;
+      color: #57503f;
       text-shadow:
         0 0 2px rgba(255, 250, 238, 0.95),
         0 0 14px rgba(255, 250, 238, 0.85);
-
-      [saved-theme="dark"] & {
-        color: #a89f8a;
-        text-shadow:
-          0 0 2px rgba(0, 0, 0, 0.9),
-          0 0 14px rgba(0, 0, 0, 0.75);
-      }
     }
 
     .note-description {
       max-width: 34em;
-      margin-inline: auto;
+      margin: 0 auto;
       font-style: italic;
+    }
+  }
+
+  /* a note with no picture of its own stands in one of its room's three: the title
+     on the pale dome, the scene under it, shallower than a cover since other notes
+     share it and the text should not wait */
+  body[data-slug^="#{$room}/"]:not([data-slug="#{$room}/index"])
+    .center:not(:has(article > .markdown-rendered > figure.note-cover))
+    > .page-header {
+    --scene: 10.5rem;
+    padding-bottom: var(--scene);
+
+    &::before {
+      // short of the side brain's column, which would cut the fade off
+      left: max(-1.4rem, calc(50% - 50vw));
+      right: max(-1.4rem, calc(50% - 50vw));
+      height: auto;
+      bottom: 0.4rem;
+      background: var(--view, none) center 78% / cover no-repeat;
+      opacity: 1;
+      filter: none;
+      mask-image:
+        linear-gradient(
+          to bottom,
+          transparent,
+          rgba(0, 0, 0, 0.32) 10%,
+          rgba(0, 0, 0, 0.36) calc(100% - var(--scene)),
+          black calc(100% - var(--scene) + 3.5rem),
+          black 82%,
+          transparent
+        ),
+        linear-gradient(to right, transparent, black 9%, black 91%, transparent);
+    }
+
+    .room-plaque a,
+    .content-meta,
+    .note-description,
+    .note-aliases {
+      color: var(--dark);
+    }
+
+    .content-meta a {
+      background: color-mix(in srgb, var(--light) 82%, var(--secondary));
+    }
+  }
+}
+
+/* those pictures are drawn too, and say so like a drawn cover does */
+@each $room in $rooms {
+  body[data-slug^="#{$room}/"]
+    .center:not(:has(article > .markdown-rendered > figure.note-cover))
+    > .page-header {
+    &::after {
+      content: var(--view-by, "");
+      position: absolute;
+      right: 0;
+      bottom: -0.35rem;
+      color: var(--darkgray);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    &:hover::after {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      &::after {
+        opacity: 0.8;
+      }
+    }
+
+    // over the video that hangs in front of the picture, not behind it
+    &:has(~ article > .markdown-rendered > .yt-top)::after {
+      bottom: 9.3rem;
+      // here it lies over the picture, not under it
+      color: var(--dark);
+      text-shadow:
+        0 0 3px var(--light),
+        0 0 6px var(--light),
+        0 0 10px var(--light);
     }
   }
 }
@@ -671,6 +783,117 @@ figure.note-cover[data-by] {
 body:not([data-slug="index"])
   .center:has(article > .markdown-rendered > figure.note-cover[data-by^="Drawn"])
   > .page-header::before {
+  display: none;
+}
+
+/* a video (youtube.ts) is a still in the hall's frame until it is pressed, then
+   YouTube's player in the same place (playVideo in vaultbrain.js) */
+.yt {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 1.5rem 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background: #171511;
+  box-shadow: 0 8px 28px rgba(58, 55, 47, 0.22);
+
+  &.yt-short {
+    width: min(100%, 18rem);
+    aspect-ratio: 9 / 16;
+    margin-inline: auto;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+
+  // crawl-links marks a link that leaves the site; the button says it here
+  .external-icon {
+    display: none;
+  }
+}
+
+a.yt {
+  cursor: pointer;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    pointer-events: none;
+  }
+
+  // the button: a bronze medallion with a triangle cut in ivory
+  &::before {
+    width: 4.2rem;
+    height: 4.2rem;
+    translate: -50% -50%;
+    border: 1px solid rgba(255, 250, 238, 0.75);
+    border-radius: 50%;
+    background: rgba(118, 86, 28, 0.92);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+    transition: scale 0.25s ease;
+  }
+
+  &::after {
+    width: 1.3rem;
+    height: 1.5rem;
+    translate: -38% -50%;
+    background: #fffaee;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  &:hover img {
+    transform: scale(1.02);
+  }
+
+  &:hover::before {
+    scale: 1.08;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--secondary);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img,
+    &::before {
+      transition: none;
+    }
+  }
+}
+
+/* the video a note is about hangs in the hall itself, a screen in front of the
+   scene the title stands in */
+article > .markdown-rendered > .yt-top {
+  margin-bottom: 2rem;
+}
+@each $room in $rooms {
+  body[data-slug^="#{$room}/"]
+    .center:not(:has(article > .markdown-rendered > figure.note-cover))
+    article
+    > .markdown-rendered
+    > .yt-top:not(.yt-short) {
+    z-index: 1;
+    width: 78%;
+    margin: -9rem auto 2rem;
+  }
+}
+
+/* a preview shows words, not a player that would not fit it */
+.popover .yt {
   display: none;
 }
 

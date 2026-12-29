@@ -2394,7 +2394,8 @@ var ContentIndex = (opts) => {
           description: data.description ?? "",
           // LOCI PATCH: see ContentDetails.cover
           cover: data.cover,
-          coverBy: data.coverBy
+          coverBy: data.coverBy,
+          topics: data.cover ? void 0 : data.topics
         });
         themes.set(slug2, labels(frontmatter.themes));
       }

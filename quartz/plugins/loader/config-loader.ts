@@ -480,6 +480,7 @@ export async function loadQuartzConfig(
     builtinPlugins.HideCommentTail(),
     builtinPlugins.HideLlmMarks(),
     builtinPlugins.InscribeQuotes(),
+    builtinPlugins.YouTube(), // before GatherImages, to which a video embed is still an image
     builtinPlugins.GatherImages(),
     builtinPlugins.Cover(),
   ]
