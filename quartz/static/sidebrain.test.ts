@@ -3,6 +3,7 @@ import { join, dirname } from "path"
 import { fileURLToPath } from "url"
 import test from "node:test"
 import assert from "node:assert"
+import { kin, type Kin } from "../../local-plugins/content-index/src/kin"
 
 // The side brain is DOM the build never sees — vaultbrain.js injects it into
 // the right column at runtime. Nothing typechecks it, so these are the two
@@ -152,7 +153,7 @@ test("seen-page tracking", async (t) => {
 test("a note's nearby doors", async (t) => {
   const src = js.slice(js.indexOf("function nearby"), js.indexOf("// canvas has no ellipsis"))
   const nearby = new Function(`${src}; return nearby`)() as (
-    data: Record<string, { links?: string[]; themes?: string[]; content?: string }>,
+    data: Record<string, { links?: string[]; kin?: Kin[] }>,
     me: string,
     max: number,
     rand?: () => number,
@@ -198,63 +199,108 @@ test("a note's nearby doors", async (t) => {
     assert.ok(!nearby(many, "work/a", 3, () => 0).includes("friends/g"))
   })
 
-  // notes that share a theme (scripts/themes.py) come between the note's own links and its backlinks,
-  // the closest text first
+  // notes that share a theme (scripts/themes.py) come between the note's own links and its
+  // backlinks. The real matcher (kin.ts) feeds the real nearby()
   const about = (themes: string[], content = "", links: string[] = []) => ({
+    title: "",
     links,
     themes,
     content,
   })
-  const themed = {
+  const themed: Record<string, ReturnType<typeof about>> = {
     "library/a": about(["being heard", "habits"], "a negotiator listens to hostage takers"),
     "library/near": about(["being heard"], "the negotiator listens, then asks"),
     "library/next": about(["habits"], "a negotiator plans the morning"),
+    "library/third": about(["habits"], "the morning after the hostage film"),
     "library/far": about(["habits"], "running shoes"),
     "work/far": about(["habits"], "writing code daily"),
-    "travel/back": { links: ["library/a"] },
-    "travel/alike": { links: [], content: "a negotiator listens to hostage takers" },
-    "friends/b": { links: [], content: "tea" },
-    "friends/c": { links: [], content: "rain" },
+    "travel/back": about([], "", ["library/a"]),
+    "travel/alike": about([], "a negotiator listens to hostage takers"),
+    "friends/b": about([], "tea"),
+    "friends/c": about([], "rain"),
     // a word a third of the notes use is dropped as grammar: these keep "negotiator" rare
-    ...Object.fromEntries([..."defghijklm"].map((c) => [`meaning/${c}`, { content: c.repeat(4) }])),
+    ...Object.fromEntries([..."defghijklm"].map((c) => [`meaning/${c}`, about([], c.repeat(4))])),
+  }
+  const matched = (notes: typeof themed) => {
+    const found = kin(new Map(Object.entries(notes)))
+    return Object.fromEntries(
+      Object.entries(notes).map(([s, n]) => [s, { links: n.links, kin: found.get(s) }]),
+    )
   }
 
+  await t.test("the closest text first, and the best match in another room beside them", () => {
+    assert.deepStrictEqual(matched(themed)["library/a"].kin, [
+      ["library/near", "being heard"],
+      ["library/third", "habits"], // "hostage" is rarer than "negotiator"
+      ["library/next", "habits"],
+      ["work/far", "habits"],
+    ])
+    // the same words without a shared theme match nothing
+    assert.strictEqual(matched(themed)["travel/alike"].kin, undefined)
+  })
+
   await t.test("a shared theme opens a door even past a full set of links", () => {
-    const full = {
-      ...themed,
-      "library/a": { ...themed["library/a"], links: ["friends/b", "friends/c", "library/far"] },
-    }
+    const links = ["friends/b", "friends/c", "library/next"]
+    const full = matched({ ...themed, "library/a": { ...themed["library/a"], links } })
     for (const rand of [() => 0, () => 0.5, () => 0.999]) {
       const picks = nearby(full, "library/a", 3, rand)
       assert.strictEqual(picks.length, 3)
-      assert.ok(picks.slice(0, 2).every((s) => full["library/a"].links.includes(s)))
+      assert.ok(picks.slice(0, 2).every((s) => links.includes(s)))
       assert.strictEqual(picks[2], "library/near")
     }
   })
 
-  await t.test("the closest text first, one door in another room, then backlinks", () => {
-    for (const rand of [() => 0, () => 0.5, () => 0.999]) {
-      const picks = nearby(themed, "library/a", 3, rand)
-      assert.deepStrictEqual(picks, ["library/near", "library/next", "work/far"])
-    }
-    const all = nearby(themed, "library/a", 9)
-    assert.ok(all.indexOf("travel/back") > all.indexOf("library/far"))
-    // the same words without a shared theme open nothing
-    assert.ok(!all.includes("travel/alike"))
+  await t.test("one door in another room, then backlinks", () => {
+    const site = matched(themed)
+    assert.deepStrictEqual(nearby(site, "library/a", 3), [
+      "library/near",
+      "library/third",
+      "work/far",
+    ])
+    const all = nearby(site, "library/a", 9)
+    assert.ok(all.indexOf("travel/back") > all.indexOf("library/next"))
   })
 
   await t.test("the reason is the rarest theme the two share, in any case", () => {
-    const kin = new Function(`${src}; return kin`)() as (
+    const two = matched({ ...themed, "work/two": about(["Habits", "Being heard"], "hostage") })
+    const on = new Map(two["library/a"].kin)
+    assert.strictEqual(on.get("work/two"), "being heard")
+  })
+
+  await t.test("the brain draws each match once, and never over a written link", () => {
+    const ideaPairs = new Function(`${src}; return ideaPairs`)() as (
       d: object,
-      me: string,
-    ) => { slug: string; on: string; score: number }[]
-    const two = { ...themed, "work/two": about(["Habits", "Being heard"]) }
-    const by = (s: string) => kin(two, "library/a").find((k) => k.slug === s)
-    assert.strictEqual(by("work/two")?.on, "being heard")
-    assert.strictEqual(by("work/two")?.score, 0) // no text: still a match, only the last one
-    assert.strictEqual(by("work/far")?.on, "habits")
-    assert.strictEqual(by("travel/back"), undefined)
-    assert.deepStrictEqual(kin(two, "friends/b"), [])
+      slugs: string[],
+    ) => [string, string, string, boolean][]
+    const site = {
+      a: {
+        links: ["c"],
+        kin: [
+          ["b", "habits"],
+          ["gone", "habits"],
+        ],
+      },
+      b: {
+        links: [],
+        kin: [
+          ["a", "habits"],
+          ["c", "being heard"],
+        ],
+      },
+      c: {
+        links: [],
+        kin: [
+          ["a", "habits"],
+          ["b", "being heard"],
+        ],
+      },
+      d: { links: [] },
+    }
+    // the last value: whether either is the other's closest match, drawn at rest
+    assert.deepStrictEqual(ideaPairs(site, ["a", "b", "c", "d"]), [
+      ["a", "b", "habits", true],
+      ["b", "c", "being heard", false],
+    ])
   })
 
   await t.test("a carved room walks on to its frieze neighbours, round the ring", () => {

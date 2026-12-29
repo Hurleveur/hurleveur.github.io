@@ -15,6 +15,7 @@ import { joinSegments } from "@quartz-community/types";
 import { simplifySlug, escapeHTML } from "@quartz-community/utils";
 import { getDate } from "@quartz-community/utils/sort";
 import { toHtml } from "hast-util-to-html";
+import { kin, type Kin } from "./kin";
 
 export type ContentIndexMap = Map<FullSlug, ContentDetails>;
 export type ContentDetails = {
@@ -30,8 +31,8 @@ export type ContentDetails = {
   // LOCI PATCH: a note's cover picture (quartz/plugins/transformers/cover.ts), for the cards
   cover?: string;
   coverBy?: string;
-  // LOCI PATCH: what the note is about (scripts/themes.py), for the "Walk on" doors
-  themes?: string[];
+  // LOCI PATCH: notes on the same idea, for the "Walk on" doors and the brain (kin.ts)
+  kin?: Kin[];
 };
 
 interface Options {
@@ -134,16 +135,16 @@ function generateRSSFeed(
 }
 
 // LOCI PATCH: a hand-typed key may hold one word, or nothing, where a list goes
-const labels = (value: unknown): string[] | undefined => {
-  const list = [value].flat().filter((v): v is string => typeof v === "string" && v !== "");
-  return list.length ? list : undefined;
-};
+const labels = (value: unknown): string[] =>
+  [value].flat().filter((v): v is string => typeof v === "string" && v !== "");
 
 export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
   const options = { ...defaultOptions, ...opts };
   const emitAll = async (ctx: BuildCtx, content: ProcessedContent[]): Promise<FilePath[]> => {
     const cfg = ctx.cfg.configuration;
     const linkIndex: ContentIndexMap = new Map();
+    // LOCI PATCH: what each note is about (scripts/themes.py)
+    const themes = new Map<string, string[]>();
     for (const [tree, file] of content) {
       const data = (file.data as Record<string, unknown>) ?? {};
       if (data.unlisted === true) continue;
@@ -169,11 +170,16 @@ export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
           // LOCI PATCH: see ContentDetails.cover
           cover: data.cover as string | undefined,
           coverBy: data.coverBy as string | undefined,
-          // LOCI PATCH: see ContentDetails.themes
-          themes: labels(frontmatter.themes),
         });
+        themes.set(slug, labels(frontmatter.themes));
       }
     }
+
+    // LOCI PATCH: see ContentDetails.kin; from the filtered index alone, so no private note is named
+    const matched = kin(
+      new Map([...linkIndex].map(([s, d]) => [s, { ...d, themes: themes.get(s) ?? [] }])),
+    );
+    for (const [slug, details] of linkIndex) details.kin = matched.get(slug);
 
     const outputs: FilePath[] = [];
     if (options.enableSiteMap) {

@@ -2246,6 +2246,65 @@ function all(parent) {
   return results.join("");
 }
 
+// src/kin.ts
+function kin(notes, max = 3) {
+  const lower = new Map(
+    [...notes].map(([s2, n2]) => [s2, [...new Set(n2.themes.map((t2) => t2.toLowerCase()))]])
+  );
+  const holders = /* @__PURE__ */ new Map();
+  for (const [s2, themes] of lower)
+    for (const t2 of themes) holders.set(t2, [...holders.get(t2) ?? [], s2]);
+  const alike = likeness(notes);
+  const room = (s2) => s2.split("/")[0];
+  const out = /* @__PURE__ */ new Map();
+  for (const [me, themes] of lower) {
+    const on = /* @__PURE__ */ new Map();
+    const rarestFirst = [...themes].sort((a2, b2) => holders.get(a2).length - holders.get(b2).length);
+    for (const t2 of rarestFirst) for (const s2 of holders.get(t2)) if (!on.has(s2)) on.set(s2, t2);
+    on.delete(me);
+    for (const l2 of notes.get(me).links) on.delete(l2);
+    if (!on.size) continue;
+    const ranked = [...on].map(([s2, t2]) => ({ s: s2, t: t2, score: alike(me, s2) })).sort((a2, b2) => b2.score - a2.score || a2.s.localeCompare(b2.s));
+    const picks = ranked.slice(0, max);
+    const away = ranked.find((k2) => room(k2.s) !== room(me));
+    if (away && !picks.includes(away) && picks.every((k2) => room(k2.s) === room(me)))
+      picks.push(away);
+    out.set(
+      me,
+      picks.map((k2) => [k2.s, k2.t])
+    );
+  }
+  return out;
+}
+function likeness(notes) {
+  const counts = /* @__PURE__ */ new Map();
+  const used = /* @__PURE__ */ new Map();
+  for (const [s2, n2] of notes) {
+    const count = /* @__PURE__ */ new Map();
+    for (const w2 of `${n2.title} ${n2.content}`.toLowerCase().match(/\p{L}{3,}/gu) ?? [])
+      count.set(w2, (count.get(w2) ?? 0) + 1);
+    for (const w2 of count.keys()) used.set(w2, (used.get(w2) ?? 0) + 1);
+    counts.set(s2, count);
+  }
+  const vectors = new Map(
+    [...counts].map(([s2, count]) => {
+      const v2 = /* @__PURE__ */ new Map();
+      for (const [w2, n2] of count) {
+        if (used.get(w2) > notes.size * 0.3) continue;
+        v2.set(w2, (1 + Math.log(n2)) * Math.log(notes.size / used.get(w2)));
+      }
+      const size = Math.sqrt([...v2.values()].reduce((sum, x2) => sum + x2 * x2, 0)) || 1;
+      return [s2, { v: v2, size }];
+    })
+  );
+  return (a2, b2) => {
+    const [x2, y2] = [vectors.get(a2), vectors.get(b2)];
+    let sum = 0;
+    for (const [w2, n2] of x2.v) sum += n2 * (y2.v.get(w2) ?? 0);
+    return sum / (x2.size * y2.size);
+  };
+}
+
 // src/emitter.ts
 var defaultOptions = {
   enableSiteMap: true,
@@ -2307,15 +2366,13 @@ function generateRSSFeed(cfg, idx, options, limit) {
     </channel>
   </rss>`;
 }
-var labels = (value) => {
-  const list = [value].flat().filter((v2) => typeof v2 === "string" && v2 !== "");
-  return list.length ? list : void 0;
-};
+var labels = (value) => [value].flat().filter((v2) => typeof v2 === "string" && v2 !== "");
 var ContentIndex = (opts) => {
   const options = { ...defaultOptions, ...opts };
   const emitAll = async (ctx, content) => {
     const cfg = ctx.cfg.configuration;
     const linkIndex = /* @__PURE__ */ new Map();
+    const themes = /* @__PURE__ */ new Map();
     for (const [tree, file] of content) {
       const data = file.data ?? {};
       if (data.unlisted === true) continue;
@@ -2337,12 +2394,15 @@ var ContentIndex = (opts) => {
           description: data.description ?? "",
           // LOCI PATCH: see ContentDetails.cover
           cover: data.cover,
-          coverBy: data.coverBy,
-          // LOCI PATCH: see ContentDetails.themes
-          themes: labels(frontmatter.themes)
+          coverBy: data.coverBy
         });
+        themes.set(slug2, labels(frontmatter.themes));
       }
     }
+    const matched = kin(
+      new Map([...linkIndex].map(([s2, d2]) => [s2, { ...d2, themes: themes.get(s2) ?? [] }]))
+    );
+    for (const [slug2, details] of linkIndex) details.kin = matched.get(slug2);
     const outputs = [];
     if (options.enableSiteMap) {
       outputs.push(

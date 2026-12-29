@@ -6,7 +6,7 @@
 
 Two frontmatter keys, each filled only while it is empty: `topics:` (the broad field, Psychology) and
 `themes:` (the specific idea). "Walk on" at the foot of a page leads to the notes that share a theme
-(`kin` in quartz/static/vaultbrain.js). Read: notes with `publish: true` and not `unlisted`, minus
+(local-plugins/content-index/src/kin.ts). Read: notes with `publish: true` and not `unlisted`, minus
 folder notes and notes with too little text; so no theme ever comes from a private note.
 
 The list is the vault's `Themes.md`: a `## Topic` heading, then its themes as

@@ -60,11 +60,13 @@
   }
 
   // where a reader walks on from the foot of a note (initNearby): what it links
-  // to, then the notes on the same idea (kin), then what links to it, then its
+  // to, then the notes on the same idea (kin, matched at build by the
+  // content-index fork's kin.ts, closest first), then what links to it, then its
   // shelf-mates in the same folder; never itself, home or a tag page; drawn at
   // random within each of those tiers, so a revisit opens other doors. One door
-  // is always kept for kin when there is any, in another room if one has it. A room carved in the frieze walks on to the
-  // rooms either side of it instead, the hall a ring. data is the content index.
+  // is always kept for kin when there is any, in another room if one has it. A
+  // room carved in the frieze walks on to the rooms either side of it instead,
+  // the hall a ring. data is the content index.
   function nearby(data, me, max, rand = Math.random) {
     // the frieze left to right, as CARVED places it
     const hall = ["alignment", "work", "travel", "friends", "shared", "library", "meaning"]
@@ -79,11 +81,7 @@
     const ok = (s) => s !== me && s !== "index" && data[s] && !s.startsWith("tags/")
     const shuffled = (list) => shuffle([...new Set(list.filter(ok))], rand)
     const links = shuffled(data[me]?.links || [])
-    // shuffled, then the closest text first: equal matches take turns
-    const same = shuffle(kin(data, me), rand)
-      .sort((a, b) => b.score - a.score)
-      .map((k) => k.slug)
-      .filter((s) => ok(s) && !links.includes(s))
+    const same = (data[me]?.kin || []).map(([s]) => s).filter((s) => ok(s) && !links.includes(s))
     const lead = [...links.slice(0, same.length ? max - 1 : max), ...same].slice(0, max)
     const room = (s) => s.split("/")[0]
     if (same.length && lead.every((s) => room(s) === room(me))) {
@@ -105,67 +103,24 @@
     return [...new Set(picks)].slice(0, max)
   }
 
-  // the notes that share a theme with this one (scripts/themes.py writes them),
-  // scored by how alike the texts are; the theme named is the rarest they share.
-  // Graded blind on 30 notes this beat shared themes, or likeness, on its own
-  function kin(data, me) {
-    const lower = (list) => [...new Set((list || []).map((t) => String(t).toLowerCase()))]
-    const mine = lower(data[me]?.themes)
-    if (!mine.length) return []
-    const found = []
-    const spread = new Map(mine.map((t) => [t, 0]))
-    for (const s of Object.keys(data)) {
-      const both = lower(data[s].themes).filter((t) => spread.has(t))
-      for (const t of both) spread.set(t, spread.get(t) + 1)
-      if (both.length && s !== me) found.push({ slug: s, both })
-    }
-    const like = likeness(data)
-    return found.map(({ slug, both }) => ({
-      slug,
-      on: both.reduce((a, b) => (spread.get(b) < spread.get(a) ? b : a)),
-      score: like(me, slug),
-    }))
-  }
-
-  // how alike two notes read, 0 to 1: the words they share, each weighted by how
-  // few notes use it (TF-IDF cosine). Counts are kept per note, as loadIndex
-  // hands out a new index on every page but the same notes in it
-  const wordCounts = new WeakMap()
-  function likeness(data) {
-    const count = (d) => {
-      const words = new Map()
-      const text = `${d.title || ""} ${d.content || ""}`.toLowerCase()
-      for (const w of text.match(/\p{L}{3,}/gu) || []) words.set(w, (words.get(w) || 0) + 1)
-      wordCounts.set(d, words)
-      return words
-    }
-    const notes = new Map()
-    const used = new Map()
-    for (const [s, d] of Object.entries(data)) {
-      const words = wordCounts.get(d) || count(d)
-      notes.set(s, words)
-      for (const w of words.keys()) used.set(w, (used.get(w) || 0) + 1)
-    }
-    const vector = (s) => {
-      const v = new Map()
-      let sum = 0
-      for (const [w, n] of notes.get(s)) {
-        // a word in a third of the notes is grammar, not a subject
-        if (used.get(w) > notes.size * 0.3) continue
-        const x = (1 + Math.log(n)) * Math.log(notes.size / used.get(w))
-        v.set(w, x)
-        sum += x * x
+  // the brain's idea threads: every pair kin matched, once, unless a written link
+  // already joins the two. [slug, slug, the theme they share, whether either is
+  // the other's closest match]
+  function ideaPairs(data, slugs) {
+    const inSky = new Set(slugs)
+    const joined = new Set()
+    const key = (a, b) => (a < b ? a + "\n" + b : b + "\n" + a)
+    for (const s of slugs) for (const l of data[s].links || []) joined.add(key(s, l))
+    const pairs = []
+    for (const s of slugs) {
+      for (const [k, on] of data[s].kin || []) {
+        if (!inSky.has(k) || joined.has(key(s, k))) continue
+        joined.add(key(s, k))
+        const closest = data[s].kin[0][0] === k || data[k].kin?.[0][0] === s
+        pairs.push([s, k, on, closest])
       }
-      return { v, size: Math.sqrt(sum) || 1 }
     }
-    const seen = new Map()
-    const of = (s) => seen.get(s) || seen.set(s, vector(s)).get(s)
-    return (a, b) => {
-      const [x, y] = [of(a), of(b)]
-      let sum = 0
-      for (const [w, n] of x.v) sum += n * (y.v.get(w) || 0)
-      return sum / (x.size * y.size)
-    }
+    return pairs
   }
 
   // Fisher-Yates, in place; rand is injectable so tests can pin the order
@@ -434,6 +389,9 @@
   // so the map is a full-screen overlay opened from the bar instead
   const wide = () => matchMedia("(min-width: 1200px)").matches
 
+  // an idea thread's dash, in screen px
+  const DASH = [3, 4]
+
   let cleanup = null
 
   async function init() {
@@ -478,8 +436,8 @@
     let slugs = Object.keys(data).filter((s) => !s.startsWith("tags/") && s !== "tags/index")
     const me = document.body.dataset.slug || ""
     // the side panel is a neighbourhood, not the sky: this page, what it links
-    // to, and what links back. The whole vault stays one button away (⤢ opens
-    // the same observatory the home rotunda does).
+    // to, what links back, and what shares its idea. The whole vault stays one
+    // button away (⤢ opens the same observatory the home rotunda does).
     let local = false
     // this page and the folder notes above it: their folder edges are drawn at
     // rest in a neighbourhood, so a page shows where it is filed
@@ -490,6 +448,8 @@
         near.add(me)
         for (const l of data[me].links || []) if (data[l] && l !== me) near.add(l)
         for (const t of slugs) if ((data[t].links || []).includes(me)) near.add(t)
+        // and the notes on the same idea, the ones its "Walk on" cards draw from
+        for (const [k] of data[me].kin || []) if (data[k]) near.add(k)
       }
       // a folder note's neighbourhood is its shelf; so is a lone note's, which
       // would otherwise be a single star in an empty panel
@@ -676,6 +636,12 @@
       const standIn = hub?.hub && hub.slug === n.folder + "/"
       if (standIn && !n.hub && !folderNoteOf(n.slug)) links.push([n, hub, true])
     }
+    // threads between notes on the same idea, drawn dashed: found by the themes
+    // job, not written by hand. They neither pull the stars nor size them. A
+    // neighbourhood keeps the page's own: the ring's among themselves are a net
+    const ideas = ideaPairs(data, slugs)
+      .map(([a, b, ...what]) => [bySlug[a], bySlug[b], ...what])
+      .filter(([a, b]) => !local || a.you || b.you)
     // a star's size is how connected it is, links and folders alike: one scale,
     // so the best-connected stars read biggest at a glance. A room reaches
     // everything it holds as well, so it grows with its notes, past the cap
@@ -904,7 +870,7 @@
     // stars they reach stay lit even from another room (n.lw). A neighbourhood
     // lights by star alone — lighting a whole room there lit most of the panel.
     const adj = new Map(nodes.map((n) => [n, new Set([n])]))
-    for (const [a, b] of links) {
+    for (const [a, b] of [...links, ...ideas]) {
       adj.get(a).add(b)
       adj.get(b).add(a)
     }
@@ -1023,7 +989,9 @@
       // no animation loop to pick the ring up in reduced motion
       if (reduceMotion && hovered !== prevHover) draw()
       if (hovered) {
-        tip.textContent = hovered.label
+        // beside the page it says which idea a star shares with it
+        const on = local && ideas.find((p) => p.includes(hovered) && !hovered.you)?.[2]
+        tip.textContent = hovered.label + (on ? " · both on " + on : "")
         tip.style.left = hovered.x * view.s + view.x + "px"
         tip.style.top = hovered.y * view.s + view.y + "px"
         tip.style.opacity = 1
@@ -1237,6 +1205,20 @@
         ctx.lineTo(b.x, b.y)
         ctx.stroke()
       })
+      // over the whole sky only each note's closest match shows at rest, the
+      // others on hover: all of them halved the frame rate without a graphics card
+      ctx.setLineDash(DASH.map((d) => d / view.s))
+      ctx.lineWidth = 1 / view.s
+      ;(mini ? [] : ideas).forEach(([a, b, , closest]) => {
+        if (!local && !closest) return
+        ctx.globalAlpha = (local ? 0.6 : 1) * (1 - 0.85 * (hlMax - linkLit(a, b)))
+        ctx.strokeStyle = local ? (a.you ? b : a).color : sky.link
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      })
+      ctx.setLineDash([])
       ctx.globalAlpha = 1
       nodes.forEach((n, i) => {
         // highlighted section burns brighter, the rest of the sky recedes
@@ -1429,7 +1411,7 @@
         // white glass), a blurred halo under a pale core
         const gold = mini && sky.day
         ctx.lineWidth = 2.4 / view.s
-        links.forEach(([a, b]) => {
+        const drawOwn = ([a, b]) => {
           const own = Math.max(a.cw || 0, b.cw || 0)
           if (own < 0.01) return
           ctx.globalAlpha = own
@@ -1449,7 +1431,11 @@
           // threads a same-hue line was only a little thicker
           ctx.strokeStyle = local ? ((a.cw || 0) >= (b.cw || 0) ? a : b).color : sky.label
           thread(a, b)
-        })
+        }
+        links.forEach(drawOwn)
+        ctx.setLineDash(DASH.map((d) => (d * 1.6) / view.s))
+        ideas.forEach(drawOwn)
+        ctx.setLineDash([])
         ctx.globalAlpha = 1
       }
       ctx.restore()
@@ -1626,7 +1612,7 @@
     const cap = document.createElement("div")
     cap.className = "brain-caption"
     cap.innerHTML =
-      "<h1>The Observatory</h1><p>Every note is a star; every link a thread. This view rebuilds itself from the vault on each publish — nothing here is arranged by hand.</p>"
+      "<h1>The Observatory</h1><p>Every note is a star; every link a thread, and a dashed one joins two notes on the same idea. This view rebuilds itself from the vault on each publish — nothing here is arranged by hand.</p>"
     const close = document.createElement("button")
     close.type = "button"
     close.id = "vb-collapse"
@@ -2621,7 +2607,7 @@
     const nav = document.createElement("nav")
     nav.className = "vb-nearby"
     nav.setAttribute("aria-label", label)
-    const shared = new Map(kin(data, me).map((k) => [k.slug, k.on]))
+    const shared = new Map(data[me]?.kin || [])
     for (const s of picks) {
       const room = s.includes("/") ? s.split("/")[0] : ""
       const a = document.createElement("a")

@@ -89,8 +89,8 @@ at runtime on every page but home; it replaces `quartz-community/graph`, which i
   it means for `side` too — wheel-zoom and pan are off there, or the panel eats
   the page scroll.
 - The panel shows a neighbourhood, not the vault: the current page, what it
-  links to, what links back (`local`). A folder note, or a note with no links,
-  falls back to its folder's shelf. The folder notes above the page join it, and
+  links to, what links back, and its matches by theme (`local`). A folder
+  note, or a note with neither, falls back to its folder's shelf. The folder notes above the page join it, and
   that chain's folder edges draw at rest (`chain`; elsewhere folder edges light
   on hover only). Only `local` drops the section hub stars —
   their counts are the whole vault's and would lie inside a neighbourhood.
@@ -222,7 +222,8 @@ A note's `cover:` frontmatter (`"[[file.webp]]"`, a vault path or a URL) is its 
 - Each run packs the notes it is about to change into the vault's `Agent Log/`, as the vault's ledger rule asks.
 - Never put an example theme in the prompt: "letting go of control" as an example came back on 7 of 20 notes.
 - The box answers one request at a time (2 to 3 s a note), so parallel requests gain nothing.
-- `kin()` in `vaultbrain.js` does the matching in the browser from `contentIndex.json`: a shared theme makes the match and the likeness of the two texts (`likeness()`, TF-IDF) ranks it. Graded blind, that beat themes, the Smart Connections plugin and likeness each on its own (numbers in the design doc). `nearby()` always keeps one door for a match, in another room when one has it, and `doorCards()` prints the reason ("both on …").
+- The matching runs at build, in the `content-index` fork's `src/kin.ts`: a shared theme makes the match and the likeness of the two texts (TF-IDF) ranks it. Each note's matches land in `contentIndex.json` as `kin: [[slug, theme], …]`, the one list the cards and both brains read; `themes` itself is not published there. Graded blind, that beat themes, the Smart Connections plugin and likeness each on its own (numbers in the design doc). `nearby()` always keeps one door for a match, in another room when one has it, and `doorCards()` prints the reason ("both on …").
+- The brains draw a match as a dashed thread, a written link as a solid one (`ideaPairs()`); it neither pulls stars nor sizes them. The side panel shows the page's own matches, the whole sky only each note's closest one at rest: all 754 at once took frames from 50 to 125 ms in headless Chrome without a graphics card. The rotunda shows them on a star's hover only.
 
 ## The Work room's showcase
 

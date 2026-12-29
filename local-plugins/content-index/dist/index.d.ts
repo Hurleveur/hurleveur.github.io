@@ -1,6 +1,9 @@
 import { FullSlug, FilePath, SimpleSlug, QuartzEmitterPlugin } from '@quartz-community/types';
 export { QuartzEmitterPlugin } from '@quartz-community/types';
 
+/** A matched note and the rarest theme the two share. */
+type Kin = [slug: string, on: string];
+
 type ContentIndexMap = Map<FullSlug, ContentDetails>;
 type ContentDetails = {
     slug: FullSlug;
@@ -14,7 +17,7 @@ type ContentDetails = {
     description?: string;
     cover?: string;
     coverBy?: string;
-    themes?: string[];
+    kin?: Kin[];
 };
 interface Options {
     enableSiteMap: boolean;

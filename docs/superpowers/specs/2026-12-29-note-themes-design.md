@@ -36,8 +36,9 @@ The two combinations beat the single methods and do not clearly differ from each
 - **Two levels, two keys.** `topics:` is the broad field and `themes:` the specific idea. The job fills either only while it is empty.
 - **One list**, `Themes.md` in the vault: a heading per topic, a line per theme with a short gloss and optional `(also: other wordings)`. The model chooses from it and may propose a theme only when none fits; a proposal is checked against the list before it is added.
 - **Editing the list.** Moving a theme's name into another's `also:` merges them, and the next run rewrites the notes. A theme under `## Dropped` is removed from notes and never used again.
-- **Matching in the browser** from `contentIndex.json`, which holds published notes only. A shared theme makes the match, and the notes whose text has the most uncommon words in common come first. `topics:` stays in the vault: it orders the list, and the site does not use it.
+- **Matching at build**, in the plugin that writes `contentIndex.json`, from published notes only, so the cards and the brain share one list and no browser compares every pair. A shared theme makes the match, and the notes whose text has the most uncommon words in common come first. `topics:` stays in the vault: it orders the list, and the site does not use it.
 - **Walk on:** the note's own links, then theme matches, then backlinks and shelf-mates as before. One of the three cards goes to another room when a match there exists. A matched card says "both on ...".
+- **The brain:** a match is a dashed thread, a written link a solid one, in the side panel and the full view.
 - **Where it runs:** `scripts/themes.py`, a Pronis Background job like `covers` and `props`, on the model already loaded on the owner's box. No note text goes to a cloud service.
 - **Privacy:** only notes with `publish: true` that are not `unlisted` are read, so every theme in the list comes from public text.
 
