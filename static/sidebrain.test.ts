@@ -55,7 +55,7 @@ test("side brain", async (t) => {
   await t.test("a hover in the neighbourhood lights stars, not a section", () => {
     // hlEmit lights a whole room; inside a neighbourhood that is most of the
     // panel, so the hover path must skip it there and light by adjacency
-    assert.match(js, /if \(!local && target !== hlFolder\) hlEmit/)
+    assert.match(js, /if \(!local && \(target !== hlFolder [^\n]*\) hlEmit/)
     assert.match(js, /const near = hovered \? adj\.get\(hovered\)/)
   })
 
