@@ -817,7 +817,7 @@
       })
     }
 
-    const GLIDE = 0.15
+    const GLIDE = 0.25
     function step() {
       nodes.forEach((n) => {
         const [hx, hy] = homeOf(n)
@@ -844,8 +844,8 @@
         n.vx *= 0.92
         n.vy *= 0.92
         // heat scales motion, not forces: the sky cools into an ever-slower drift.
-        // GLIDE is where the springs stop overshooting: whole steps snapped the
-        // stars into place in half a second and past it
+        // GLIDE sets how long the stars take to find their places: 1.5s here;
+        // under 1s read as a snap (0.4 and up), 3.5s as wandering (0.15)
         n.x += n.vx * heat * GLIDE
         n.y += n.vy * heat * GLIDE
         // keep the cloud inside the canvas — in mini mode the box IS the
@@ -924,13 +924,14 @@
     }
     function easeHl(dt) {
       // reduced motion asked for no animation: land on the target in one frame.
-      // A pick takes about half a second: at a quarter of that, stars popped
-      // one after another under a sweeping pointer; at twice it, the map lagged.
-      // The tour, and a room being let go, breathe over a second.
+      // A pick's ring and threads are up in 0.3s; its growth (n.gw) takes 0.7s,
+      // or stars pop one after another under a sweeping pointer. The tour, and a
+      // room being let go, breathe over a second.
       // Scaled by dt so a 144Hz screen fades at the same pace, not 2.4x faster.
       const pace = (rate) => (reduceMotion ? 1 : 1 - Math.pow(1 - rate, dt))
       const kStar = pace(0.12)
-      const k = pace(hlAmp < 1 ? 0.045 : 0.09)
+      const kGrow = pace(0.04)
+      const k = pace(hlAmp < 1 ? 0.045 : 0.06)
       hlMax = 0
       hlLeft = 0
       const near = hovered ? adj.get(hovered) : null
@@ -939,7 +940,9 @@
         const cwTo = n === hovered ? 1 : 0
         n.lw = (n.lw || 0) + (lwTo - (n.lw || 0)) * kStar
         n.cw = (n.cw || 0) + (cwTo - (n.cw || 0)) * kStar
-        hlLeft = Math.max(hlLeft, Math.abs(lwTo - n.lw), Math.abs(cwTo - n.cw))
+        n.gw = (n.gw || 0) + (cwTo - (n.gw || 0)) * kGrow
+        // the growth is the slowest of the three, so it says when all are done
+        hlLeft = Math.max(hlLeft, Math.abs(lwTo - n.lw), Math.abs(cwTo - n.gw))
         if (local && n.lw > hlMax) hlMax = n.lw
       }
       if (local) return
@@ -1404,8 +1407,9 @@
         // it starts gently, so a star only brushed past hardly grows, and a
         // small one gains at least 3px: 60% of a speck is still a speck
         const cw = n.cw || 0
+        const gw = n.gw || 0
         const grow = Math.max(0.6, 3 / (n.r * view.s))
-        const swell = pop ? 1 + grow * cw * cw * (3 - 2 * cw) : 1
+        const swell = pop ? 1 + grow * gw * gw * (3 - 2 * gw) : 1
         const rr = n.r * pulse * (n.hub ? 1 + 0.15 * lit : 1) * swell
         const body = ink((gild ? "bead" : "star") + pig, () => {
           // a glass bead lit from the upper left, like the brain's own matter
