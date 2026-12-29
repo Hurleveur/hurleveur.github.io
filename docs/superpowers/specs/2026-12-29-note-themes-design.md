@@ -45,3 +45,24 @@ The two combinations beat the single methods and do not clearly differ from each
 ## Left to the builder
 
 The prompt, the number of parallel requests, and the size of a run.
+
+## After the first full run (2026-12-29): how many cards, and which
+
+302 notes labelled, 759 pairs, 463 of them between rooms. Over all 363 note pages, random folder neighbours fell from 50% of the Walk on cards to 9%, cards into another room rose from 18% to 54%, and notes that link here fell from 23% to 3%.
+
+Three blind graders scored 36 fresh notes (0 to 3; "good" is 2 or more):
+
+| Card | Mean | Good | Graded |
+| --- | --- | --- | --- |
+| a note this one links to | 2.18 | 73% | 11 |
+| match 1 | 1.86 | 64% | 36 |
+| match 2 | 1.56 | 53% | 36 |
+| match 3 | 1.58 | 50% | 36 |
+| match 4 | 1.53 | 39% | 36 |
+| match 5 | 1.33 | 36% | 36 |
+| match 6 | 1.44 | 42% | 36 |
+| a note that links here | 1.35 | 35% | 26 |
+
+- Three cards stay: from the fourth match on, fewer than half are worth a reader's time.
+- Matches stay ahead of notes that link here, which the Backlinks list in the right column still shows.
+- Rejected: dropping matches whose texts share almost nothing (likeness under 0.03). They looked weak here (21% good, 14 pairs) and held up in the earlier 303 graded pairs (51% good, 43 pairs).
