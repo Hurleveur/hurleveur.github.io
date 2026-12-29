@@ -72,13 +72,34 @@
   // the rooms' own pictures are drawn like the covers, and say so the same way
   const ROOM_CREDIT = "Drawn by a local AI (Z-Image-Turbo), run on my own machine"
 
-  // one of the room's three pictures, always the same for a note unless the row
-  // already shows it; null for a folder that is not one of the seven rooms
-  function roomPicture(room, slug, shown) {
+  // topic -> the set of pictures that speaks of it, and how many it holds
+  // (scripts/rooms.py); a room's set stands for the topic it is about
+  const VIEWS = {
+    technology: ["technology", 5],
+    ai: ["technology", 5],
+    cybersecurity: ["technology", 5],
+    philosophy: ["philosophy", 5],
+    communication: ["communication", 3],
+    psychology: ["psychology", 3],
+    creativity: ["creativity", 3],
+    personaldevelopment: ["alignment", 3],
+    business: ["work", 3],
+    travel: ["travel", 3],
+    relationships: ["friends", 3],
+    society: ["shared", 3],
+    spirituality: ["meaning", 3],
+  }
+
+  // a picture of the note's first topic, or of its room when no topic has any:
+  // always the same for a note unless the row already shows it; null for a
+  // folder that is not one of the seven rooms
+  function roomPicture(room, slug, shown, topics) {
     if (!Object.hasOwn(CARVED, room)) return null
+    const topic = (topics || []).find((t) => Object.hasOwn(VIEWS, t))
+    const [set, n] = topic ? VIEWS[topic] : [room, 3]
     let h = 0
     for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0
-    const all = [0, 1, 2].map((i) => `static/rooms/${room}-${((h + i) % 3) + 1}.webp`)
+    const all = Array.from({ length: n }, (_, i) => `static/rooms/${set}-${((h + i) % n) + 1}.webp`)
     return all.find((p) => !shown.has(p)) || all[0]
   }
 
@@ -2549,6 +2570,43 @@
     })
   }
 
+  // a video on the page (youtube.ts) is a still until pressed: then YouTube's
+  // player takes its place and the room's music makes way for it. A press meant
+  // for a new tab (Ctrl, middle button) goes to YouTube like any link.
+  function playVideo(e) {
+    const a = e.target.closest?.("a.yt")
+    if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    const frame = document.createElement("iframe")
+    frame.className = a.className
+    frame.title = "YouTube video player"
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"
+    frame.allowFullscreen = true
+    // YouTube refuses to play for a page that does not say who it is
+    frame.referrerPolicy = "strict-origin-when-cross-origin"
+    frame.src =
+      `https://www.youtube-nocookie.com/embed/${a.dataset.yt}?autoplay=1` +
+      (a.dataset.start ? `&start=${a.dataset.start}` : "")
+    a.replaceWith(frame)
+    frame.focus()
+    document.getElementById("vb-audio-btn")?._widget?.pause()
+  }
+
+  // YouTube has a sharp still of most videos and answers with a 120px grey one for
+  // the rest, so the page starts on the still every video has
+  function sharpenStills() {
+    for (const img of document.querySelectorAll("a.yt img")) {
+      const sharpen = () => {
+        const big = new Image()
+        big.referrerPolicy = "no-referrer"
+        big.onload = () => big.naturalWidth > 480 && (img.src = big.src)
+        big.src = img.src.replace("hqdefault", "maxresdefault")
+      }
+      if (img.complete && img.naturalWidth) sharpen()
+      else img.addEventListener("load", sharpen, { once: true })
+    }
+  }
+
   // SoundCloud's widget is 1.3 MB of script plus its tracker and cookies, so a
   // visitor who never presses play never loads it. The widget plays as soon as
   // it's READY, which on the first press takes a moment; iOS may want a second tap.
@@ -2776,9 +2834,9 @@
       }
       if (been) part("vb-card-been", "visited")
       // a note's cover (cover.ts) heads its card, under the room's lintel; a note
-      // without one shows its room's own picture (scripts/rooms.py)
+      // without one shows a picture of its topic or its room (scripts/rooms.py)
       const own = data[s].cover
-      const cover = own || roomPicture(room, s, shown)
+      const cover = own || roomPicture(room, s, shown, data[s].topics)
       shown.add(cover)
       if (cover) {
         const img = document.createElement("img")
@@ -2790,6 +2848,9 @@
         if (by) img.title = by
         a.prepend(img)
         a.classList.add("vb-card-has-pic")
+        // a row that would show one picture twice gives a card another of the
+        // set: the page behind it opens on the one that was clicked
+        if (!own) a.addEventListener("click", () => sessionStorage.setItem("vb-view:" + s, cover))
         // a picture that will not load leaves a plain card, not a broken one
         img.onerror = () => {
           img.remove()
@@ -3052,6 +3113,22 @@
     const room = document.querySelector(".page-header .room-plaque")?.dataset.room
     if (room) document.body.style.setProperty("--room", folderColor(room))
     else document.body.style.removeProperty("--room")
+    initRoomView()
+  }
+
+  // the picture a page opens on, handed to the header's styles: a room's own page
+  // gets its gateway, a note without a cover the picture its card shows
+  function initRoomView() {
+    const slug = document.body.dataset.slug || ""
+    const room = slug.split("/")[0]
+    const topics = document.querySelector(".page-header .room-plaque")?.dataset.topics?.split(" ")
+    const view =
+      slug === `${room}/index` && Object.hasOwn(CARVED, room)
+        ? `static/rooms/${room}-gate.webp`
+        : sessionStorage.getItem("vb-view:" + slug) || roomPicture(room, slug, new Set(), topics)
+    const css = document.body.style
+    css.setProperty("--view", view ? `url("/${view}")` : "none")
+    css.setProperty("--view-by", JSON.stringify(ROOM_CREDIT))
   }
   // popover.inline.ts colours a preview's plaque with its own room, not the page's
   window.vbRoomColor = folderColor
@@ -3299,6 +3376,7 @@
 
   if (!window.__vaultbrainWired) {
     window.__vaultbrainWired = true
+    document.addEventListener("click", playVideo)
     // home's track depends on day/night, so a toggle mid-visit must re-pick it
     document.addEventListener("themechange", initAudio)
     document.addEventListener("nav", () => {
@@ -3331,6 +3409,7 @@
       initAudio()
       initFolderAssets().then(initCoverShelf)
       initGallery()
+      sharpenStills()
       initWorkCards()
       initNearby()
     })
@@ -3361,6 +3440,7 @@
   initAudio()
   initFolderAssets().then(initCoverShelf)
   initGallery()
+  sharpenStills()
   initWorkCards()
   initNearby()
 })()
