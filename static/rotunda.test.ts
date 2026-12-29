@@ -50,6 +50,28 @@ describe("rotunda frieze over the brain canvas", () => {
     )
   })
 
+  // both kept a hover on the brain at 20 frames a second on a laptop's own
+  // graphics chip, and neither shows in a capture
+  test("lighting a room name only ever fades finished pictures", () => {
+    const eased = [...friezeRules.matchAll(/transition:([^;]+);/g)].map((m) => m[1].trim())
+    assert.ok(eased.length > 0, "the room names no longer fade at all")
+    for (const t of eased)
+      assert.match(t, /^opacity [\d.]+s ease$/, `the frieze eases "${t}", which redraws the hall`)
+    for (const state of ["rest", "lit"])
+      assert.ok(friezeRules.includes(`.${state} > g {`), `.${state} has no rule in custom.scss`)
+    assert.match(
+      js,
+      /for \(const state of \["rest", "lit"\]\)/,
+      "vaultbrain.js no longer draws both",
+    )
+  })
+
+  test("a star is copied from its stamp, not filled as a gradient", () => {
+    const disc = js.slice(js.indexOf("function disc("), js.indexOf("let lastT = 0"))
+    assert.ok(disc.indexOf("ctx.drawImage(sheet") > 0, "disc() no longer uses the stamps")
+    assert.ok(disc.indexOf("ctx.drawImage(sheet") < disc.indexOf("ctx.arc("), "stamps come first")
+  })
+
   test("every carved word has its mask and stays on the image", () => {
     const table = js.match(/const CARVED = \{([^}]+)\}/)
     assert.ok(table, "vaultbrain.js no longer declares the CARVED table")

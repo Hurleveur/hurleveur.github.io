@@ -59,12 +59,39 @@
     return PALETTE[h % PALETTE.length]
   }
 
+  // [x, y, width, height] of each word's mask, rotunda.png px
+  const CARVED = {
+    alignment: [172, 180, 104, 98],
+    work: [278, 262, 59, 52],
+    travel: [340, 295, 70, 46],
+    friends: [413, 321, 75, 40],
+    shared: [902, 317, 86, 43],
+    library: [997, 270, 101, 64],
+    meaning: [1095, 184, 102, 101],
+  }
+  // the rooms' own pictures are drawn like the covers, and say so the same way
+  const ROOM_CREDIT = "Drawn by a local AI (Z-Image-Turbo), run on my own machine"
+
+  // one of the room's three pictures, always the same for a note unless the row
+  // already shows it; null for a folder that is not one of the seven rooms
+  function roomPicture(room, slug, shown) {
+    if (!Object.hasOwn(CARVED, room)) return null
+    let h = 0
+    for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0
+    const all = [0, 1, 2].map((i) => `static/rooms/${room}-${((h + i) % 3) + 1}.webp`)
+    return all.find((p) => !shown.has(p)) || all[0]
+  }
+
   // where a reader walks on from the foot of a note (initNearby): what it links
-  // to, then what links to it, then its shelf-mates in the same folder; never
-  // itself, home or a tag page; drawn at random within each of those tiers, so
-  // a revisit opens other doors. A room carved in the frieze walks on to the
-  // rooms either side of it instead, the hall a ring. data is the content index.
-  function nearby(data, me, max, rand = Math.random) {
+  // to, then the notes on the same idea (kin, matched at build by the
+  // content-index fork's kin.ts, closest first), then what links to it, then its
+  // shelf-mates in the same folder; never itself, home or a tag page; drawn at
+  // random within each of those tiers, so a revisit opens other doors. One door
+  // is always kept for kin when there is any, in another room if one has it. A
+  // room carved in the frieze walks on to the rooms either side of it instead,
+  // the hall a ring. data is the content index.
+  // been(slug): a door the visitor has walked through goes behind the others of its own kind
+  function nearby(data, me, max, rand = Math.random, been = () => false) {
     // the frieze left to right, as CARVED places it
     const hall = ["alignment", "work", "travel", "friends", "shared", "library", "meaning"]
     const at = hall.findIndex((r) => me === r + "/index")
@@ -76,9 +103,22 @@
     const shelf = me.slice(0, me.lastIndexOf("/") + 1)
     const slugs = Object.keys(data)
     const ok = (s) => s !== me && s !== "index" && data[s] && !s.startsWith("tags/")
-    const shuffled = (list) => shuffle([...new Set(list.filter(ok))], rand)
+    const fresh = (list) => [...list].sort((a, b) => been(a) - been(b))
+    const shuffled = (list) => fresh(shuffle([...new Set(list.filter(ok))], rand))
+    const links = shuffled(data[me]?.links || [])
+    const same = fresh(
+      (data[me]?.kin || []).map(([s]) => s).filter((s) => ok(s) && !links.includes(s)),
+    )
+    const lead = [...links.slice(0, same.length ? max - 1 : max), ...same].slice(0, max)
+    const room = (s) => s.split("/")[0]
+    if (same.length && lead.every((s) => room(s) === room(me))) {
+      const away = same.find((s) => room(s) !== room(me))
+      if (away) lead[lead.length - 1] = away
+    }
     const picks = [
-      ...shuffled(data[me]?.links || []),
+      ...lead,
+      ...links,
+      ...same,
       ...shuffled(slugs.filter((s) => (data[s].links || []).includes(me))),
       ...shuffled(
         slugs.filter((s) => {
@@ -88,6 +128,26 @@
       ),
     ]
     return [...new Set(picks)].slice(0, max)
+  }
+
+  // the brain's idea threads: every pair kin matched, once, unless a written link
+  // already joins the two. [slug, slug, the theme they share, whether either is
+  // the other's closest match]
+  function ideaPairs(data, slugs) {
+    const inSky = new Set(slugs)
+    const joined = new Set()
+    const key = (a, b) => (a < b ? a + "\n" + b : b + "\n" + a)
+    for (const s of slugs) for (const l of data[s].links || []) joined.add(key(s, l))
+    const pairs = []
+    for (const s of slugs) {
+      for (const [k, on] of data[s].kin || []) {
+        if (!inSky.has(k) || joined.has(key(s, k))) continue
+        joined.add(key(s, k))
+        const closest = data[s].kin[0][0] === k || data[k].kin?.[0][0] === s
+        pairs.push([s, k, on, closest])
+      }
+    }
+    return pairs
   }
 
   // Fisher-Yates, in place; rand is injectable so tests can pin the order
@@ -108,6 +168,16 @@
     for (const [s, v] of Object.entries(data))
       if ((v.links || []).some((l) => fix(l) !== l)) data[s] = { ...v, links: v.links.map(fix) }
     return data
+  }
+
+  // why a door is there, and the thread the brain draws between the two notes:
+  // dashed for a shared idea, solid for a written link, none for a shelf-mate
+  function doorReason(data, me, s) {
+    const on = (data[me]?.kin || []).find(([k]) => k === s)?.[1]
+    if ((data[me]?.links || []).includes(s)) return { text: "linked in this note", thread: "link" }
+    if (on) return { text: "both on " + on, thread: "idea" }
+    if ((data[s]?.links || []).includes(me)) return { text: "links here", thread: "link" }
+    return { text: "from the same shelf", thread: "" }
   }
 
   // canvas has no ellipsis of its own — a title long enough to collide with
@@ -356,6 +426,9 @@
   // so the map is a full-screen overlay opened from the bar instead
   const wide = () => matchMedia("(min-width: 1200px)").matches
 
+  // an idea thread's dash, in screen px
+  const DASH = [3, 4]
+
   let cleanup = null
 
   async function init() {
@@ -400,8 +473,8 @@
     let slugs = Object.keys(data).filter((s) => !s.startsWith("tags/") && s !== "tags/index")
     const me = document.body.dataset.slug || ""
     // the side panel is a neighbourhood, not the sky: this page, what it links
-    // to, and what links back. The whole vault stays one button away (⤢ opens
-    // the same observatory the home rotunda does).
+    // to, what links back, and what shares its idea. The whole vault stays one
+    // button away (⤢ opens the same observatory the home rotunda does).
     let local = false
     // this page and the folder notes above it: their folder edges are drawn at
     // rest in a neighbourhood, so a page shows where it is filed
@@ -412,6 +485,8 @@
         near.add(me)
         for (const l of data[me].links || []) if (data[l] && l !== me) near.add(l)
         for (const t of slugs) if ((data[t].links || []).includes(me)) near.add(t)
+        // and the notes on the same idea, the ones its "Walk on" cards draw from
+        for (const [k] of data[me].kin || []) if (data[k]) near.add(k)
       }
       // a folder note's neighbourhood is its shelf; so is a lone note's, which
       // would otherwise be a single star in an empty panel
@@ -598,6 +673,12 @@
       const standIn = hub?.hub && hub.slug === n.folder + "/"
       if (standIn && !n.hub && !folderNoteOf(n.slug)) links.push([n, hub, true])
     }
+    // threads between notes on the same idea, drawn dashed: found by the themes
+    // job, not written by hand. They neither pull the stars nor size them. A
+    // neighbourhood keeps the page's own: the ring's among themselves are a net
+    const ideas = ideaPairs(data, slugs)
+      .map(([a, b, ...what]) => [bySlug[a], bySlug[b], ...what])
+      .filter(([a, b]) => !local || a.you || b.you)
     // a star's size is how connected it is, links and folders alike: one scale,
     // so the best-connected stars read biggest at a glance. A room reaches
     // everything it holds as well, so it grows with its notes, past the cap
@@ -728,6 +809,7 @@
       })
     }
 
+    const GLIDE = 0.25
     function step() {
       nodes.forEach((n) => {
         const [hx, hy] = homeOf(n)
@@ -753,9 +835,11 @@
         }
         n.vx *= 0.92
         n.vy *= 0.92
-        // heat scales motion, not forces: the sky cools into an ever-slower drift
-        n.x += n.vx * heat
-        n.y += n.vy * heat
+        // heat scales motion, not forces: the sky cools into an ever-slower drift.
+        // GLIDE sets how long the stars take to find their places: 1.5s here;
+        // under 1s read as a snap (0.4 and up), 3.5s as wandering (0.15)
+        n.x += n.vx * heat * GLIDE
+        n.y += n.vy * heat * GLIDE
         // keep the cloud inside the canvas — in mini mode the box IS the
         // image's brain region, so overspill breaks the illusion. Soft spring,
         // not a hard clamp: a clamp piles nodes into a visible rim ring.
@@ -826,25 +910,31 @@
     // stars they reach stay lit even from another room (n.lw). A neighbourhood
     // lights by star alone — lighting a whole room there lit most of the panel.
     const adj = new Map(nodes.map((n) => [n, new Set([n])]))
-    for (const [a, b] of links) {
+    for (const [a, b] of [...links, ...ideas]) {
       adj.get(a).add(b)
       adj.get(b).add(a)
     }
     function easeHl(dt) {
       // reduced motion asked for no animation: land on the target in one frame.
-      // 0.12 (the old rate) crossed a room in a handful of frames — barely a
-      // fade, closer to a swap; 0.045 per 60Hz frame lets a room breathe in.
+      // A pick's ring and threads are up in 0.3s; its growth (n.gw) takes 0.7s,
+      // or stars pop one after another under a sweeping pointer. The tour, and a
+      // room being let go, breathe over a second.
       // Scaled by dt so a 144Hz screen fades at the same pace, not 2.4x faster.
-      const k = reduceMotion ? 1 : 1 - Math.pow(1 - 0.045, dt)
+      const pace = (rate) => (reduceMotion ? 1 : 1 - Math.pow(1 - rate, dt))
+      const kStar = pace(0.12)
+      const kGrow = pace(0.04)
+      const k = pace(hlAmp < 1 ? 0.045 : 0.06)
       hlMax = 0
       hlLeft = 0
       const near = hovered ? adj.get(hovered) : null
       for (const n of nodes) {
         const lwTo = near && near.has(n) ? 1 : 0
         const cwTo = n === hovered ? 1 : 0
-        n.lw = (n.lw || 0) + (lwTo - (n.lw || 0)) * k
-        n.cw = (n.cw || 0) + (cwTo - (n.cw || 0)) * k
-        hlLeft = Math.max(hlLeft, Math.abs(lwTo - n.lw), Math.abs(cwTo - n.cw))
+        n.lw = (n.lw || 0) + (lwTo - (n.lw || 0)) * kStar
+        n.cw = (n.cw || 0) + (cwTo - (n.cw || 0)) * kStar
+        n.gw = (n.gw || 0) + (cwTo - (n.gw || 0)) * kGrow
+        // the growth is the slowest of the three, so it says when all are done
+        hlLeft = Math.max(hlLeft, Math.abs(lwTo - n.lw), Math.abs(cwTo - n.gw))
         if (local && n.lw > hlMax) hlMax = n.lw
       }
       if (local) return
@@ -876,24 +966,20 @@
     const slop = matchMedia("(pointer: coarse)").matches ? 16 : 8
     function nodeAt(e) {
       const rect = cv.getBoundingClientRect()
-      const [x, y] = toWorld(e.clientX - rect.left, e.clientY - rect.top)
-      for (const n of nodes) {
-        if ((n.x - x) ** 2 + (n.y - y) ** 2 < (n.r + slop / view.s) ** 2) return n
-      }
-      return null
+      return nearestNode(...toWorld(e.clientX - rect.left, e.clientY - rect.top), slop)
     }
     // touch has no hover to miss with, so a touch resolves to whichever star is
     // closest instead of nodeAt's exact-hit test. Only near the stars, though:
     // a finger on empty sky is the one way a phone has to let go of a stuck
     // star, so past TOUCH_REACH screen px from every star it resolves to none.
     const TOUCH_REACH = 40
-    function nearestNode(x, y) {
+    function nearestNode(x, y, reach = TOUCH_REACH) {
       let best = null, bestD = Infinity
       for (const n of nodes) {
         const d = Math.hypot(n.x - x, n.y - y) - n.r
         if (d < bestD) { bestD = d; best = n }
       }
-      return bestD * view.s <= TOUCH_REACH ? best : null
+      return bestD * view.s <= reach ? best : null
     }
     // Task 1: a touch device has no hover to reveal the map, so any contact —
     // tap or drag — sticks the highlight to the nearest star and it stays put
@@ -945,7 +1031,9 @@
       // no animation loop to pick the ring up in reduced motion
       if (reduceMotion && hovered !== prevHover) draw()
       if (hovered) {
-        tip.textContent = hovered.label
+        // beside the page it says which idea a star shares with it
+        const on = local && ideas.find((p) => p.includes(hovered) && !hovered.you)?.[2]
+        tip.textContent = hovered.label + (on ? " · both on " + on : "")
         tip.style.left = hovered.x * view.s + view.x + "px"
         tip.style.top = hovered.y * view.s + view.y + "px"
         tip.style.opacity = 1
@@ -1074,26 +1162,103 @@
       }
     }
 
-    // one gradient per ink, drawn at unit size and scaled to each star by the
-    // transform: the stars share a few dozen inks, and building two gradients a
-    // star every frame cost more than filling them. A fade mixes new inks as it
-    // goes, so the store is emptied when it fills up.
+    // one gradient per ink, drawn once on a sheet of small stamps and copied to
+    // each star from there: filling a gradient arc per star, twice, on every
+    // frame of a hover was what kept a laptop's graphics chip at 20 frames a
+    // second. The stores empty when full, which only costs a repaint of what is
+    // still in use.
     const inks = new Map()
     function ink(key, build) {
       let g = inks.get(key)
       if (!g) {
         if (inks.size > 2000) inks.clear()
-        inks.set(key, (g = build()))
+        inks.set(key, (g = { key, paint: build() }))
       }
       return g
     }
+    const CELL = 64
+    const SHEET = 1024
+    const sheet = document.createElement("canvas")
+    sheet.width = sheet.height = SHEET
+    const pen = sheet.getContext("2d")
+    const stamps = new Map()
+    function stamp(fill, R) {
+      const key = fill.key + R
+      let at = stamps.get(key)
+      if (at) return at
+      const across = SHEET / CELL
+      if (stamps.size >= across * across) {
+        stamps.clear()
+        pen.setTransform(1, 0, 0, 1, 0, 0)
+        pen.clearRect(0, 0, SHEET, SHEET)
+      }
+      const i = stamps.size
+      at = [(i % across) * CELL + CELL / 2, Math.floor(i / across) * CELL + CELL / 2]
+      stamps.set(key, at)
+      pen.setTransform(R, 0, 0, R, at[0], at[1])
+      pen.fillStyle = fill.paint
+      pen.beginPath()
+      pen.arc(0, 0, 1, 0, 7)
+      pen.fill()
+      return at
+    }
     function disc(x, y, r, fill) {
-      const k = dpr * view.s, ox = dpr * view.x, oy = dpr * view.y
+      const k = dpr * view.s
+      const px = k * r
+      // a stamp near the size it is shown at, or a small star's rim turns ragged
+      const R = px <= 8 ? 8 : px <= 16 ? 16 : CELL / 2 - 1
+      if (px <= R) {
+        const [cx, cy] = stamp(fill, R)
+        const e = (r * (R + 1)) / R
+        const c = 2 * R + 2
+        ctx.drawImage(sheet, cx - c / 2, cy - c / 2, c, c, x - e, y - e, 2 * e, 2 * e)
+        return
+      }
+      // zoomed in, a star outgrows its stamp and is drawn whole
+      const ox = dpr * view.x
+      const oy = dpr * view.y
       ctx.setTransform(k * r, 0, 0, k * r, ox + k * x, oy + k * y)
-      ctx.fillStyle = fill
+      ctx.fillStyle = fill.paint
       ctx.beginPath()
       ctx.arc(0, 0, 1, 0, 7)
       ctx.fill()
+      ctx.setTransform(k, 0, 0, k, ox, oy)
+    }
+
+    // a dashed thread, cut from one long strip and laid between its two stars:
+    // asking the canvas to dash some 300 lines a frame held the full-screen sky
+    // at 7 frames a second on the same chip
+    const STRIP = 4096
+    const strip = document.createElement("canvas")
+    let stripInk = ""
+    function dashed(a, b) {
+      if (stripInk !== sky.link + dpr) {
+        stripInk = sky.link + dpr
+        strip.width = STRIP // setting it clears the strip too
+        strip.height = Math.ceil(dpr) + 2
+        const c = strip.getContext("2d")
+        c.strokeStyle = sky.link
+        c.lineWidth = dpr
+        c.setLineDash(DASH.map((d) => d * dpr))
+        c.moveTo(0, strip.height / 2)
+        c.lineTo(STRIP, strip.height / 2)
+        c.stroke()
+      }
+      const k = dpr * view.s
+      const ox = dpr * view.x
+      const oy = dpr * view.y
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const len = Math.hypot(dx, dy) * k
+      if (!len) return
+      const cos = (dx * k) / len
+      const sin = (dy * k) / len
+      const h = strip.height
+      ctx.setTransform(cos, sin, -sin, cos, ox + k * a.x, oy + k * a.y)
+      for (let at = 0; at < len; at += STRIP) {
+        const w = Math.min(STRIP, len - at)
+        ctx.drawImage(strip, 0, 0, w, h, at, -h / 2, w, h)
+      }
       ctx.setTransform(k, 0, 0, k, ox, oy)
     }
 
@@ -1159,7 +1324,28 @@
         ctx.lineTo(b.x, b.y)
         ctx.stroke()
       })
+      // over the whole sky only each note's closest match shows at rest, the
+      // others on hover: all of them halved the frame rate without a graphics card
+      if (!mini && !local) {
+        for (const [a, b, , closest] of ideas) {
+          if (!closest) continue
+          ctx.globalAlpha = 1 - 0.85 * (hlMax - linkLit(a, b))
+          dashed(a, b)
+        }
+      }
+      ctx.setLineDash(DASH.map((d) => d / view.s))
+      ctx.lineWidth = 1 / view.s
+      ;(local ? ideas : []).forEach(([a, b]) => {
+        ctx.globalAlpha = 0.6 * (1 - 0.85 * (hlMax - linkLit(a, b)))
+        ctx.strokeStyle = (a.you ? b : a).color
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      })
+      ctx.setLineDash([])
       ctx.globalAlpha = 1
+      const picked = []
       nodes.forEach((n, i) => {
         // highlighted section burns brighter, the rest of the sky recedes
         const lit = litOf(n)
@@ -1182,7 +1368,8 @@
         // muted pigments: by day it turns vivid (a pale tint vanishes into the
         // white glass), at night it lightens toward starlight
         const pop = !side
-        const litS = Math.max(litG, near)
+        // in eighths: the eye cannot tell, and a fade reuses its inks
+        const litS = Math.round(Math.max(litG, near) * 8) / 8
         // a room's star burns as if half lit at rest, so the seven outshine
         // their notes; by day every unread star does, vivid on the white glass
         const up = n.hub || (sky.day && !n.seen) ? Math.max(litS, 0.4) : litS
@@ -1209,7 +1396,12 @@
         // makes a star read as a token. On the pale day sky a lit centre reads
         // as a hollow ring, so day keeps a solid bead instead.
         // the star under the pointer swells, so the pick reads at a glance
-        const swell = pop ? 1 + 0.6 * (n.cw || 0) : 1
+        // it starts gently, so a star only brushed past hardly grows, and a
+        // small one gains at least 3px: 60% of a speck is still a speck
+        const cw = n.cw || 0
+        const gw = n.gw || 0
+        const grow = Math.max(0.6, 3 / (n.r * view.s))
+        const swell = pop ? 1 + grow * gw * gw * (3 - 2 * gw) : 1
         const rr = n.r * pulse * (n.hub ? 1 + 0.15 * lit : 1) * swell
         const body = ink((gild ? "bead" : "star") + pig, () => {
           // a glass bead lit from the upper left, like the brain's own matter
@@ -1228,7 +1420,9 @@
           }
           return g
         })
-        disc(n.x, n.y, gild ? rr : rr * 1.5, body)
+        const bodyR = gild ? rr : rr * 1.5
+        disc(n.x, n.y, bodyR, body)
+        if (cw > 0.01) picked.push([n, bodyR, body])
         // a folder wears a thin gold ring, the palace's gold, so it reads as a
         // room among the notes before anything is hovered
         if (gild && (n.hub || n.slug.endsWith("/index"))) vein(n.x, n.y, rr + 2.5 / view.s, 1)
@@ -1351,7 +1545,7 @@
         // white glass), a blurred halo under a pale core
         const gold = mini && sky.day
         ctx.lineWidth = 2.4 / view.s
-        links.forEach(([a, b]) => {
+        const drawOwn = ([a, b]) => {
           const own = Math.max(a.cw || 0, b.cw || 0)
           if (own < 0.01) return
           ctx.globalAlpha = own
@@ -1371,7 +1565,16 @@
           // threads a same-hue line was only a little thicker
           ctx.strokeStyle = local ? ((a.cw || 0) >= (b.cw || 0) ? a : b).color : sky.label
           thread(a, b)
-        })
+        }
+        links.forEach(drawOwn)
+        ctx.setLineDash(DASH.map((d) => (d * 1.6) / view.s))
+        ideas.forEach(drawOwn)
+        ctx.setLineDash([])
+        // its threads all end on the picked star and would bury it
+        for (const [n, r, body] of picked) {
+          ctx.globalAlpha = n.cw
+          disc(n.x, n.y, r, body)
+        }
         ctx.globalAlpha = 1
       }
       ctx.restore()
@@ -1548,7 +1751,7 @@
     const cap = document.createElement("div")
     cap.className = "brain-caption"
     cap.innerHTML =
-      "<h1>The Observatory</h1><p>Every note is a star; every link a thread. This view rebuilds itself from the vault on each publish — nothing here is arranged by hand.</p>"
+      "<h1>The Observatory</h1><p>Every note is a star; every link a thread, and a dashed one joins two notes on the same idea. This view rebuilds itself from the vault on each publish — nothing here is arranged by hand.</p>"
     const close = document.createElement("button")
     close.type = "button"
     close.id = "vb-collapse"
@@ -1726,16 +1929,6 @@
       const svg = document.createElementNS(NS, "svg")
       svg.setAttribute("viewBox", "0 0 1376 768")
       svg.setAttribute("preserveAspectRatio", "xMidYMid meet")
-      // [x, y, width, height] of each word's mask, rotunda.png px
-      const CARVED = {
-        alignment: [172, 180, 104, 98],
-        work: [278, 262, 59, 52],
-        travel: [340, 295, 70, 46],
-        friends: [413, 321, 75, 40],
-        shared: [902, 317, 86, 43],
-        library: [997, 270, 101, 64],
-        meaning: [1095, 184, 102, 101],
-      }
       const folders = Object.keys(counts).sort(chakraSort)
       frieze.appendChild(svg)
       // the hovered room's folder-note description surfaces in the middle of
@@ -1819,9 +2012,15 @@
         a.addEventListener("pointerleave", (e) => {
           if (e.pointerType !== "touch") hlEmit(null)
         })
-        // the glyphs: a box of the word's colour, cut to the carving
-        const glyphs = a.appendChild(rect(x, y, w, h))
-        glyphs.setAttribute("mask", `url(#${mask.id})`)
+        // the glyphs: a box of the word's colour, cut to the carving. Twice, at
+        // rest and lit, so lighting a word only fades between two finished
+        // pictures; easing one copy's glow redrew the whole hall every frame
+        for (const state of ["rest", "lit"]) {
+          const layer = a.appendChild(document.createElementNS(NS, "g"))
+          layer.setAttribute("class", state)
+          const glow = layer.appendChild(document.createElementNS(NS, "g"))
+          glow.appendChild(rect(x, y, w, h)).setAttribute("mask", `url(#${mask.id})`)
+        }
         // the hit area: the whole box, so the pointer need not land in a groove.
         // A fill attribute beats the colour the <a> hands down; transparent
         // still counts as painted, so it takes the pointer.
@@ -2528,14 +2727,18 @@
     } catch (e) {
       return
     }
-    const picks = data[me] ? nearby(data, me, 3) : []
+    const seen = loadSeen()
+    const been = (s) => seen.has(normSlug("/" + s))
+    const picks = data[me] ? nearby(data, me, 3, Math.random, been) : []
     if (!picks.length || !article.isConnected || article.dataset.vbShelf) return
-    article.after(doorCards(data, picks, me, "Nearby notes"))
+    // a room's doors are its two neighbours on the frieze, which "next room" already says
+    const why = isRoom("/" + me) ? null : (s) => doorReason(data, me, s)
+    article.after(doorCards(data, picks, me, "Nearby notes", why))
   }
 
   // the "Walk on" row: one card per slug, lintelled in its room's colour.
   // me is the page the reader stands on, which decides "next room"/"the room".
-  function doorCards(data, picks, me, label) {
+  function doorCards(data, picks, me, label, why) {
     const seen = loadSeen()
     // the index escapes its text (-&gt;); textContent below must get the characters
     const plain = (html) =>
@@ -2543,12 +2746,14 @@
     const nav = document.createElement("nav")
     nav.className = "vb-nearby"
     nav.setAttribute("aria-label", label)
+    const shown = new Set() // pictures already in this row
     for (const s of picks) {
       const room = s.includes("/") ? s.split("/")[0] : ""
       const a = document.createElement("a")
       a.className = "vb-card"
       a.href = "/" + s.replace(/(^|\/)index$/, "$1")
-      a.classList.toggle("vb-card-seen", seen.has(normSlug("/" + s)))
+      const been = seen.has(normSlug("/" + s))
+      a.classList.toggle("vb-card-seen", been)
       if (room) a.style.setProperty("--room", folderColor(room))
       const part = (cls, text) => {
         const el = document.createElement("span")
@@ -2565,17 +2770,31 @@
       )
       part("vb-card-title", data[s].title)
       part("vb-card-desc", plain(data[s].description))
-      // a note's cover (cover.ts) heads its card, under the room's lintel
-      const cover = data[s].cover
+      if (why) {
+        const { text, thread } = why(s)
+        part("vb-card-on" + (thread && " vb-thread-" + thread), text)
+      }
+      if (been) part("vb-card-been", "visited")
+      // a note's cover (cover.ts) heads its card, under the room's lintel; a note
+      // without one shows its room's own picture (scripts/rooms.py)
+      const own = data[s].cover
+      const cover = own || roomPicture(room, s, shown)
+      shown.add(cover)
       if (cover) {
         const img = document.createElement("img")
         img.className = "vb-card-pic"
         img.src = /^https?:/.test(cover) ? cover : "/" + cover
         img.alt = ""
         img.loading = "lazy"
-        if (data[s].coverBy) img.title = data[s].coverBy
+        const by = own ? data[s].coverBy : ROOM_CREDIT
+        if (by) img.title = by
         a.prepend(img)
         a.classList.add("vb-card-has-pic")
+        // a picture that will not load leaves a plain card, not a broken one
+        img.onerror = () => {
+          img.remove()
+          a.classList.remove("vb-card-has-pic")
+        }
       }
       nav.append(a)
     }
