@@ -474,7 +474,7 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
 /* a row of doors: the name on the lintel, the view under it, the reason at the
    foot. The five rows (room, title, picture, text, reason) belong to the row of
    cards, so titles, views and reasons line up from one door to the next. A note
-   without a picture shows its opening words there instead, set as an inscription. */
+   without a picture gives that height to more of its opening words. */
 .vb-nearby:not(.vb-cover-shelf) {
   row-gap: 0;
 
@@ -534,14 +534,8 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
 
   .vb-card:not(.vb-card-has-pic) .vb-card-desc {
     grid-row: 3 / span 2;
-    -webkit-line-clamp: 6;
+    -webkit-line-clamp: 8;
     margin-top: 0;
-    font-family: var(--headerFont);
-    font-weight: 500;
-    font-size: 1.15rem;
-    line-height: 1.28;
-    hyphens: manual;
-    overflow-wrap: anywhere;
   }
 
   .vb-card-on {
