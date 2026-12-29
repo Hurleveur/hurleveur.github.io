@@ -2038,8 +2038,9 @@ body[data-slug="index"] {
     aspect-ratio: 1376 / 768;
     margin: calc(var(--stage-w) * -768 / 1376 / 2) 0 0 calc(var(--stage-w) / -2);
     /* webp, a tenth of the PNG — this is the first paint of the home page.
-       rotunda.png stays as the lossless master the /?tune insets are read off:
-       python3 -c "from PIL import Image; Image.open('rotunda.png').convert('RGB').save('rotunda.webp','WEBP',quality=86,method=6)" */
+       rotunda.png stays as the lossless master the /?tune insets are read off;
+       scripts/bays.py makes the webp from it, with each room's impression
+       painted between the columns */
     background: url("/static/rotunda.webp") center / 100% 100% no-repeat;
   }
 
@@ -2147,6 +2148,34 @@ body[data-slug="index"] {
          round the room, not as something the pointer is doing. */
       &.hl-soft:not(:hover) .lit {
         opacity: 0.8;
+      }
+    }
+  }
+
+  /* each room in full colour, over the stone impression of it in the hall
+     (scripts/bays.py), faded in when its name, its bay or one of its stars is
+     lit. Under the brain, and only ever by opacity, like the frieze */
+  .vb-bays {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+
+    img {
+      position: absolute;
+      max-width: none;
+      margin: 0;
+      border-radius: 0;
+      opacity: 0;
+      will-change: opacity;
+      transition: opacity 0.45s ease;
+
+      &.hl {
+        opacity: 1;
+      }
+
+      &.hl-soft {
+        opacity: 0.75;
       }
     }
   }
@@ -2373,8 +2402,9 @@ body[data-slug="index"] {
 }
 
 @media (max-width: 640px) {
-  .rotunda-band .frieze {
-    display: none; /* carved room names: too small to read on a phone */
+  .rotunda-band .frieze,
+  .rotunda-band .vb-bays {
+    display: none; /* carved room names: too small to read on a phone, the bays off its sides */
   }
 
   /* the brain itself stays live (init() just needs a non-zero box). In

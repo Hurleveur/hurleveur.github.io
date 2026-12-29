@@ -69,6 +69,18 @@
     library: [997, 270, 101, 64],
     meaning: [1095, 184, 102, 101],
   }
+  // the bays between the columns, each open on its room: the box static/bays/<room>.webp
+  // covers and the openings a pointer can enter, rotunda.png px. Printed by scripts/bays.py.
+  // prettier-ignore
+  const BAYS = {
+    alignment: { box: [111, 303, 139, 448], bays: ["171.5,327 222.5,346 216,400 210.5,450 202,500 193.5,550 189.5,592 184,595 184,601 138.5,601 140.5,575 145.5,550 149,500 157,450 164,400"] },
+    work: { box: [209, 332, 137, 418], bays: ["261,357 320.5,374 316,400 309.5,450 303,500 299.5,550 297,587 293.5,592 291,600 239,600 236,591 236.5,588 241.5,550 246,500 250.5,450 256,400"] },
+    travel: { box: [305, 356, 135, 393], bays: ["349,382 412.5,391 411.5,400 406,450 401,500 398,550 395.5,584 392,590 390.5,598 337.5,599 335,592 333,588 336.5,550 340,500 344,450 347.5,400"] },
+    friends: { box: [396, 361, 130, 386], bays: ["436,387 499,396 496,450 492.5,500 490.5,550 487.5,582 484,587 484,597 434,597 428,594 425,585 426,550 429,500 431.5,450 435.5,400"] },
+    shared: { box: [855, 361, 126, 386], bays: ["884,397 942.5,387 944,400 946,450 949,500 951,550 953,582 950.5,586 950.5,596 894.5,597 894,586 890.5,582 889,550 886,500 884,450"] },
+    library: { box: [939, 350, 134, 399], bays: ["966,388 1031,375 1032.5,400 1036,450 1040,500 1043,550 1045,586 1042.5,590 1041,599 987,597 985,587 982,582 980,550 977,500 973,450 968,400"] },
+    meaning: { box: [1033, 305, 234, 448], bays: ["1059.5,373 1121.5,355 1124.5,400 1129,450 1134,500 1139,550 1143,590 1140,596 1138,602 1087,600 1084,592 1080.5,586 1078,550 1074,500 1069,450 1064,400", "1157,346 1209,329 1216,400 1221,450 1226,500 1234,550 1240,599 1237,603 1198,603 1194,597 1191,590 1184.5,550 1175.5,500 1170,450 1164,400"] },
+  }
   // the rooms' own pictures are drawn like the covers, and say so the same way
   const ROOM_CREDIT = "Drawn by a local AI (Z-Image-Turbo), run on my own machine"
 
@@ -1952,6 +1964,12 @@
       svg.setAttribute("preserveAspectRatio", "xMidYMid meet")
       const folders = Object.keys(counts).sort(chakraSort)
       frieze.appendChild(svg)
+      // each room in full colour over its stone-toned impression in the hall, faded in when
+      // the room is lit. Under the brain, so beside the frieze and not in it
+      const views = document.createElement("div")
+      views.className = "vb-bays"
+      frieze.parentElement.querySelector(".vb-bays")?.remove()
+      frieze.before(views)
       // the hovered room's folder-note description surfaces in the middle of
       // the brain, word by word (contentIndex[folder/index].description)
       const descBox = document.createElement("div")
@@ -2046,12 +2064,32 @@
         // A fill attribute beats the colour the <a> hands down; transparent
         // still counts as painted, so it takes the pointer.
         a.appendChild(rect(x, y, w, h)).setAttribute("fill", "transparent")
+        a.addEventListener("focus", () => a.matches(":focus-visible") && hlEmit(folder))
+        a.addEventListener("blur", () => hlEmit(null))
+        if (BAYS[key]) {
+          const { box, bays } = BAYS[key]
+          const view = views.appendChild(document.createElement("img"))
+          view.alt = ""
+          view.loading = "lazy" // before src: never fetched where the bays are hidden
+          view.decoding = "async"
+          view.dataset.folder = folder
+          const pct = (v, i) => (v / (i % 2 ? 768 : 1376)) * 100 + "%"
+          const [left, top, width, height] = box.map(pct)
+          Object.assign(view.style, { left, top, width, height })
+          view.src = `/static/bays/${key}.webp`
+          // the opening is the room's door as much as its name is
+          for (const points of bays) {
+            const door = a.appendChild(document.createElementNS(NS, "polygon"))
+            door.setAttribute("points", points)
+            door.setAttribute("fill", "transparent")
+          }
+        }
         svg.appendChild(a)
       }
       // the brain echoes back: hovering a section star lights its word — and
       // rides the same bus, so a star and its room name both raise the panel
       const onHl = (e) => {
-        svg.querySelectorAll(".frieze-word").forEach((w) => {
+        ;[...svg.querySelectorAll(".frieze-word"), ...views.children].forEach((w) => {
           const on = w.dataset.folder === e.detail
           w.classList.toggle("hl", on)
           w.classList.toggle("hl-soft", on && !!e.soft)

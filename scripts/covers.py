@@ -58,8 +58,8 @@ def post(url: str, body: dict, timeout: int) -> dict:
     return json.load(urllib.request.urlopen(req, timeout=timeout))
 
 
-def draw(prompt: str) -> Image.Image:
-    d = post(door(), {"prompt": prompt, "size": SIZE, "n": 1}, 900)["data"][0]
+def draw(prompt: str, size: str = SIZE) -> Image.Image:
+    d = post(door(), {"prompt": prompt, "size": size, "n": 1}, 900)["data"][0]
     raw = base64.b64decode(d["b64_json"]) if "b64_json" in d else urllib.request.urlopen(d["url"]).read()
     return Image.open(BytesIO(raw)).convert("RGB")
 

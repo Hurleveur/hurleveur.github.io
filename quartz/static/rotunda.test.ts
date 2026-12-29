@@ -86,6 +86,32 @@ describe("rotunda frieze over the brain canvas", () => {
       )
     }
   })
+
+  test("every carved room has its bay: a picture, and doors inside it", () => {
+    const rooms = [...js.match(/const CARVED = \{([^}]+)\}/)![1].matchAll(/(\w+): \[/g)]
+    const table = js.slice(js.indexOf("const BAYS = {"), js.indexOf("const ROOM_CREDIT"))
+    for (const [, room] of rooms) {
+      const row = table.match(
+        new RegExp(`${room}: \\{ box: \\[([^\\]]+)\\], bays: \\[([^\\]]+)\\]`),
+      )
+      assert.ok(row, `${room} has no bay in vaultbrain.js — re-run scripts/bays.py`)
+      const [x, y, w, h] = row![1].split(",").map(Number)
+      const doors = [...row![2].matchAll(/([\d.]+),([\d.]+)/g)]
+      assert.ok(doors.length > 3, `${room}'s bay has no outline, so nothing to point at`)
+      for (const [, px, py] of doors)
+        assert.ok(
+          +px >= x && +px <= x + w && +py >= y && +py <= y + h,
+          `${room}'s door leaves its picture at ${px},${py}`,
+        )
+      assert.ok(existsSync(join(here, `static/bays/${room}.webp`)), `${room} has no picture`)
+    }
+  })
+
+  test("the lit bays stay under the brain and out of the pointer's way", () => {
+    const rules = scss.slice(scss.indexOf(".vb-bays {"), scss.indexOf("#vault-brain {"))
+    assert.ok(zIndex(rules, ".vb-bays") < zIndex(brainRules, "#vault-brain"))
+    assert.match(rules, /pointer-events:\s*none/, "the pictures would cover the brain's canvas")
+  })
 })
 
 // Phones have no hover, so a touch has to fake one: any contact sticks the
