@@ -506,17 +506,20 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
   .vb-card-title {
     grid-area: 2 / 1 / auto / -1;
     align-self: start;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    // one line: the height a second one took belongs to the picture
+    min-width: 0;
+    white-space: nowrap;
     overflow: hidden;
-    margin: 0.2rem 0 0.6rem;
+    text-overflow: ellipsis;
+    margin: 0.2rem 0 0.35rem;
   }
 
   .vb-card-pic {
     grid-area: 3 / 1 / auto / -1;
     margin: 0 -1rem;
-    aspect-ratio: 11 / 4;
+    aspect-ratio: 2 / 1;
+    // the marble dissolves into the card instead of being cut out of it
+    mask-image: linear-gradient(transparent, #000 16%, #000 88%, transparent);
     // the covers stand their subject on the floor, under the dome
     object-position: 50% 80%;
     transition: filter 0.35s ease;
@@ -526,12 +529,12 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
     grid-area: 4 / 1 / auto / -1;
     align-self: start;
     -webkit-line-clamp: 2;
-    margin-top: 0.5rem;
+    margin-top: 0.25rem;
   }
 
   .vb-card:not(.vb-card-has-pic) .vb-card-desc {
     grid-row: 3 / span 2;
-    -webkit-line-clamp: 5;
+    -webkit-line-clamp: 6;
     margin-top: 0;
     font-family: var(--headerFont);
     font-weight: 500;
