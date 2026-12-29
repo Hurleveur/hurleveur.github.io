@@ -69,25 +69,17 @@
     library: [997, 270, 101, 64],
     meaning: [1095, 184, 102, 101],
   }
+  // the rooms' own pictures are drawn like the covers, and say so the same way
+  const ROOM_CREDIT = "Drawn by a local AI (Z-Image-Turbo), run on my own machine"
 
-  // where a room's name sits in the painting, for a card with no picture of its
-  // own: a 300x150 window of rotunda.png with the word near its top, kept off the
-  // brain in the middle. All in % of the window; null for a room not carved there
-  function hallView(room) {
+  // one of the room's three pictures, always the same for a note unless the row
+  // already shows it; null for a folder that is not one of the seven rooms
+  function roomPicture(room, slug, shown) {
     if (!Object.hasOwn(CARVED, room)) return null
-    const [x, y, w, h] = CARVED[room]
-    const mid = x + w / 2 - 150
-    const left = x < 688 ? Math.min(mid, 190) : Math.max(mid, 888)
-    const top = y - Math.max(24, 50 - h / 2) // 24: clear of the fade at the top
-    return {
-      "--hall-x": (left / (1376 - 300)) * 100 + "%",
-      "--hall-y": (top / (768 - 150)) * 100 + "%",
-      "--word-x": ((x - left) / 300) * 100 + "%",
-      "--word-y": ((y - top) / 150) * 100 + "%",
-      "--word-w": (w / 300) * 100 + "%",
-      "--word-h": (h / 150) * 100 + "%",
-      "--word": `url(/static/frieze/${room}.png)`,
-    }
+    let h = 0
+    for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0
+    const all = [0, 1, 2].map((i) => `static/rooms/${room}-${((h + i) % 3) + 1}.webp`)
+    return all.find((p) => !shown.has(p)) || all[0]
   }
 
   // where a reader walks on from the foot of a note (initNearby): what it links
@@ -2754,6 +2746,7 @@
     const nav = document.createElement("nav")
     nav.className = "vb-nearby"
     nav.setAttribute("aria-label", label)
+    const shown = new Set() // pictures already in this row
     for (const s of picks) {
       const room = s.includes("/") ? s.split("/")[0] : ""
       const a = document.createElement("a")
@@ -2782,26 +2775,25 @@
         part("vb-card-on" + (thread && " vb-thread-" + thread), text)
       }
       if (been) part("vb-card-been", "visited")
-      // a note's cover (cover.ts) heads its card, under the room's lintel
-      const cover = data[s].cover
+      // a note's cover (cover.ts) heads its card, under the room's lintel; a note
+      // without one shows its room's own picture (scripts/rooms.py)
+      const own = data[s].cover
+      const cover = own || roomPicture(room, s, shown)
+      shown.add(cover)
       if (cover) {
         const img = document.createElement("img")
         img.className = "vb-card-pic"
         img.src = /^https?:/.test(cover) ? cover : "/" + cover
         img.alt = ""
         img.loading = "lazy"
-        if (data[s].coverBy) img.title = data[s].coverBy
+        const by = own ? data[s].coverBy : ROOM_CREDIT
+        if (by) img.title = by
         a.prepend(img)
         a.classList.add("vb-card-has-pic")
-      } else {
-        // no picture: the room's own corner of the hall, its carved name lit
-        const view = hallView(room)
-        if (view) {
-          const hall = document.createElement("span")
-          hall.className = "vb-card-pic vb-card-hall"
-          for (const k in view) hall.style.setProperty(k, view[k])
-          a.prepend(hall)
-          a.classList.add("vb-card-has-pic")
+        // a picture that will not load leaves a plain card, not a broken one
+        img.onerror = () => {
+          img.remove()
+          a.classList.remove("vb-card-has-pic")
         }
       }
       nav.append(a)

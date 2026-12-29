@@ -159,24 +159,29 @@ test("a drawn cover's credit is what the page's styles know it by", () => {
   assert.ok(credit && by.every((b) => credit.startsWith(b)), `credit is now ${credit}`)
 })
 
-test("a card without a picture shows its room's carved name whole", () => {
-  const src = js.slice(js.indexOf("const CARVED"), js.indexOf("function nearby"))
-  const [carved, view] = new Function(`${src}; return [CARVED, hallView]`)() as [
-    Record<string, number[]>,
-    (room: string) => Record<string, string> | null,
+test("every room has a picture for its notes without a cover, credited like one", () => {
+  const src = js.slice(js.indexOf("const CARVED"), js.indexOf("// where a reader walks on"))
+  const [carved, pic] = new Function(`${src}; return [CARVED, roomPicture]`)() as [
+    object,
+    (room: string, slug: string, shown: Set<string>) => string | null,
   ]
-  assert.strictEqual(Object.keys(carved).length, 7)
-  for (const room of Object.keys(carved)) {
-    const v = view(room)!
-    const n = (k: string) => parseFloat(v[k])
-    // the fades take the top 16% and the bottom 12%
-    assert.ok(n("--word-x") >= 0 && n("--word-x") + n("--word-w") <= 100, `${room} cut at a side`)
-    assert.ok(n("--word-y") >= 16 && n("--word-y") + n("--word-h") <= 88, `${room} cut in height`)
-    assert.ok(n("--hall-x") >= 0 && n("--hall-x") <= 100, `${room} looks past the painting`)
-    assert.ok(existsSync(join(here, "..", v["--word"].slice(4, -1))), `${room} has no mask`)
+  const rooms = Object.keys(carved)
+  assert.strictEqual(rooms.length, 7)
+  for (const room of rooms) {
+    // three doors to one room, whose notes would all pick the same picture alone
+    const alone = ["a", "d", "g"].map((n) => pic(room, `${room}/${n}`, new Set()))
+    assert.strictEqual(new Set(alone).size, 1)
+    const shown = new Set<string>()
+    for (const n of ["a", "d", "g"]) shown.add(pic(room, `${room}/${n}`, shown)!)
+    assert.strictEqual(shown.size, 3, `${room} repeats a picture in one row`)
+    for (const p of shown)
+      assert.ok(existsSync(join(here, p.replace("static/", ""))), `no ${p}: run scripts/rooms.py`)
   }
-  assert.strictEqual(view("chakras"), null)
-  assert.strictEqual(view("constructor"), null)
+  assert.strictEqual(pic("chakras", "chakras/a", new Set()), null)
+  assert.strictEqual(pic("constructor", "constructor/a", new Set()), null)
+  const covers = readFileSync(join(here, "../../scripts/covers.py"), "utf8")
+  const credit = covers.match(/^CREDIT = "([^"]+)"/m)?.[1]
+  assert.strictEqual(js.match(/const ROOM_CREDIT = "([^"]+)"/)?.[1], credit)
 })
 
 test("a note's nearby doors", async (t) => {
