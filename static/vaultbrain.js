@@ -87,8 +87,9 @@
     virusion: { box: [988, 155, 112, 112], bays: ["1045,180 1081,214 1036,247 1017,205"] },
     clippy: { box: [236, 120, 112, 112], bays: ["291,142 323,173 294,212 260,177"] },
     seneca: { box: [1040, 110, 112, 112], bays: ["1093,132 1129,167 1098,205 1067,161"] },
+    light: { box: [440, 0, 500, 768], bays: ["585,72 598,36 636,10 689,2 742,10 780,36 794,72 806,130 824,198 556,198 572,130"] },
   }
-  // the three openings behind the brain and the two rosettes in the dome's coffers lead to
+  // the three openings behind the brain, the rosettes in the dome's coffers and its light lead to
   // pages, not rooms: where to, and what a hover says of them.
   // `note` is the page's slug, whose own description is said and without which there is no door
   const DOORS = {
@@ -130,6 +131,12 @@
       href: "/alignment/on-the-shortness-of-time",
       label: "On the shortness of time",
       note: "alignment/on-the-shortness-of-time",
+      tint: "#c9a24a",
+    },
+    light: {
+      href: "/meaning/god",
+      label: "God",
+      say: "Beyond religion, what does it mean to be closer to God?",
       tint: "#c9a24a",
     },
   }

@@ -91,7 +91,7 @@ describe("rotunda frieze over the brain canvas", () => {
     const rooms = [...js.match(/const CARVED = \{([^}]+)\}/)![1].matchAll(/(\w+): \[/g)]
     const table = js.slice(js.indexOf("const BAYS = {"), js.indexOf("const ROOM_CREDIT"))
     const pages = [...js.match(/const DOORS = \{([\s\S]+?)\n  \}/)![1].matchAll(/^    (\w+): \{/gm)]
-    assert.equal(pages.length, 7, "three openings behind the brain, four rosettes in the dome")
+    assert.equal(pages.length, 8, "three openings behind the brain, four rosettes, the light")
     for (const [, room] of [...rooms, ...pages]) {
       const row = table.match(
         new RegExp(`${room}: \\{ box: \\[([^\\]]+)\\], bays: \\[([^\\]]+)\\]`),
@@ -124,6 +124,7 @@ describe("rotunda frieze over the brain canvas", () => {
     assert.equal(doorOf("chakras"), "chakras")
     assert.equal(doorOf("meaning/world-change/change-the-world"), "pollinate")
     assert.equal(doorOf("knowledge-compendium"), "compendium")
+    assert.equal(doorOf("meaning/god"), "light")
     assert.equal(doorOf("work/index"), null)
   })
 
