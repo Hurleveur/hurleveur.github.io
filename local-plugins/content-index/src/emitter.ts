@@ -30,6 +30,8 @@ export type ContentDetails = {
   // LOCI PATCH: a note's cover picture (quartz/plugins/transformers/cover.ts), for the cards
   cover?: string;
   coverBy?: string;
+  // LOCI PATCH: what the note is about (scripts/themes.py), for the "Walk on" doors
+  themes?: string[];
 };
 
 interface Options {
@@ -131,6 +133,12 @@ function generateRSSFeed(
   </rss>`;
 }
 
+// LOCI PATCH: a hand-typed key may hold one word, or nothing, where a list goes
+const labels = (value: unknown): string[] | undefined => {
+  const list = [value].flat().filter((v): v is string => typeof v === "string" && v !== "");
+  return list.length ? list : undefined;
+};
+
 export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
   const options = { ...defaultOptions, ...opts };
   const emitAll = async (ctx: BuildCtx, content: ProcessedContent[]): Promise<FilePath[]> => {
@@ -161,6 +169,8 @@ export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
           // LOCI PATCH: see ContentDetails.cover
           cover: data.cover as string | undefined,
           coverBy: data.coverBy as string | undefined,
+          // LOCI PATCH: see ContentDetails.themes
+          themes: labels(frontmatter.themes),
         });
       }
     }

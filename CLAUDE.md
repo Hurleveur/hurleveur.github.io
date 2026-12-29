@@ -212,6 +212,18 @@ A note's `cover:` frontmatter (`"[[file.webp]]"`, a vault path or a URL) is its 
 - `--plan` lists the gaps and sends nothing out; `--dry` looks everything up and writes nothing. The run's ledger entry lists every value before any note changes.
 - Wikidata keeps many names under the `mul` language, not `en`: a label read with `languages=en` alone comes back empty, which once hid The Matrix and Fight Club from every search.
 
+## Themes: the themes job
+
+`scripts/themes.py` labels each published, listed note with `themes:` (specific ideas) and, where empty, `topics:` (broad fields), so "Walk on" can lead to notes on the same idea. The design and the options rejected: `docs/superpowers/specs/2026-12-29-note-themes-design.md`.
+
+- The model picks from the vault's `Themes.md`, and adds a theme only when a second question finds none in the list that means the same. Labels written without a list never meet: 21 notes gave 74 themes and no two alike.
+- The owner edits that list, not the notes: a name moved into another line's `(also: …)` or under `## Dropped` is carried into every note on the next run. A line the script cannot read stops the run and names itself.
+- A themed note is not read again; `--relabel NOTE` (or emptying its `themes:`) does it after a rewrite. `--dry` asks the model and writes nothing.
+- Each run packs the notes it is about to change into the vault's `Agent Log/`, as the vault's ledger rule asks.
+- Never put an example theme in the prompt: "letting go of control" as an example came back on 7 of 20 notes.
+- The box answers one request at a time (2 to 3 s a note), so parallel requests gain nothing.
+- `kin()` in `vaultbrain.js` does the matching in the browser from `contentIndex.json`: a shared theme makes the match and the likeness of the two texts (`likeness()`, TF-IDF) ranks it. Graded blind, that beat themes, the Smart Connections plugin and likeness each on its own (numbers in the design doc). `nearby()` always keeps one door for a match, in another room when one has it, and `doorCards()` prints the reason ("both on …").
+
 ## The Work room's showcase
 
 `/work` opens on a portfolio block written as raw HTML at the top of `Work/Work.md` in the vault, the Library's pattern; its styles are `quartz/styles/work.scss`, pulled into `custom.scss` with `@use`.

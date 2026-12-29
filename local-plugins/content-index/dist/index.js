@@ -2307,6 +2307,10 @@ function generateRSSFeed(cfg, idx, options, limit) {
     </channel>
   </rss>`;
 }
+var labels = (value) => {
+  const list = [value].flat().filter((v2) => typeof v2 === "string" && v2 !== "");
+  return list.length ? list : void 0;
+};
 var ContentIndex = (opts) => {
   const options = { ...defaultOptions, ...opts };
   const emitAll = async (ctx, content) => {
@@ -2333,7 +2337,9 @@ var ContentIndex = (opts) => {
           description: data.description ?? "",
           // LOCI PATCH: see ContentDetails.cover
           cover: data.cover,
-          coverBy: data.coverBy
+          coverBy: data.coverBy,
+          // LOCI PATCH: see ContentDetails.themes
+          themes: labels(frontmatter.themes)
         });
       }
     }

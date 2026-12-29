@@ -335,12 +335,25 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
     line-height: 1.45;
   }
 
+  /* why this door is here: the theme both notes carry, at the card's foot so
+     the row's reasons line up whatever the descriptions' lengths */
+  .vb-card-on {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-family: var(--headerFont);
+    font-style: italic;
+    font-size: 1rem;
+    line-height: 1.25;
+    color: #6f6857;
+  }
+
   [saved-theme="dark"] & {
     border-color: rgba(168, 159, 138, 0.18);
     border-top-color: color-mix(in srgb, var(--room, #a8843c) 65%, #ded6bf);
     background: rgba(255, 255, 255, 0.03);
 
-    .vb-card-room {
+    .vb-card-room,
+    .vb-card-on {
       color: #a89f8a;
     }
   }

@@ -60,9 +60,10 @@
   }
 
   // where a reader walks on from the foot of a note (initNearby): what it links
-  // to, then what links to it, then its shelf-mates in the same folder; never
-  // itself, home or a tag page; drawn at random within each of those tiers, so
-  // a revisit opens other doors. A room carved in the frieze walks on to the
+  // to, then the notes on the same idea (kin), then what links to it, then its
+  // shelf-mates in the same folder; never itself, home or a tag page; drawn at
+  // random within each of those tiers, so a revisit opens other doors. One door
+  // is always kept for kin when there is any, in another room if one has it. A room carved in the frieze walks on to the
   // rooms either side of it instead, the hall a ring. data is the content index.
   function nearby(data, me, max, rand = Math.random) {
     // the frieze left to right, as CARVED places it
@@ -77,8 +78,22 @@
     const slugs = Object.keys(data)
     const ok = (s) => s !== me && s !== "index" && data[s] && !s.startsWith("tags/")
     const shuffled = (list) => shuffle([...new Set(list.filter(ok))], rand)
+    const links = shuffled(data[me]?.links || [])
+    // shuffled, then the closest text first: equal matches take turns
+    const same = shuffle(kin(data, me), rand)
+      .sort((a, b) => b.score - a.score)
+      .map((k) => k.slug)
+      .filter((s) => ok(s) && !links.includes(s))
+    const lead = [...links.slice(0, same.length ? max - 1 : max), ...same].slice(0, max)
+    const room = (s) => s.split("/")[0]
+    if (same.length && lead.every((s) => room(s) === room(me))) {
+      const away = same.find((s) => room(s) !== room(me))
+      if (away) lead[lead.length - 1] = away
+    }
     const picks = [
-      ...shuffled(data[me]?.links || []),
+      ...lead,
+      ...links,
+      ...same,
       ...shuffled(slugs.filter((s) => (data[s].links || []).includes(me))),
       ...shuffled(
         slugs.filter((s) => {
@@ -88,6 +103,69 @@
       ),
     ]
     return [...new Set(picks)].slice(0, max)
+  }
+
+  // the notes that share a theme with this one (scripts/themes.py writes them),
+  // scored by how alike the texts are; the theme named is the rarest they share.
+  // Graded blind on 30 notes this beat shared themes, or likeness, on its own
+  function kin(data, me) {
+    const lower = (list) => [...new Set((list || []).map((t) => String(t).toLowerCase()))]
+    const mine = lower(data[me]?.themes)
+    if (!mine.length) return []
+    const found = []
+    const spread = new Map(mine.map((t) => [t, 0]))
+    for (const s of Object.keys(data)) {
+      const both = lower(data[s].themes).filter((t) => spread.has(t))
+      for (const t of both) spread.set(t, spread.get(t) + 1)
+      if (both.length && s !== me) found.push({ slug: s, both })
+    }
+    const like = likeness(data)
+    return found.map(({ slug, both }) => ({
+      slug,
+      on: both.reduce((a, b) => (spread.get(b) < spread.get(a) ? b : a)),
+      score: like(me, slug),
+    }))
+  }
+
+  // how alike two notes read, 0 to 1: the words they share, each weighted by how
+  // few notes use it (TF-IDF cosine). Counts are kept per note, as loadIndex
+  // hands out a new index on every page but the same notes in it
+  const wordCounts = new WeakMap()
+  function likeness(data) {
+    const count = (d) => {
+      const words = new Map()
+      const text = `${d.title || ""} ${d.content || ""}`.toLowerCase()
+      for (const w of text.match(/\p{L}{3,}/gu) || []) words.set(w, (words.get(w) || 0) + 1)
+      wordCounts.set(d, words)
+      return words
+    }
+    const notes = new Map()
+    const used = new Map()
+    for (const [s, d] of Object.entries(data)) {
+      const words = wordCounts.get(d) || count(d)
+      notes.set(s, words)
+      for (const w of words.keys()) used.set(w, (used.get(w) || 0) + 1)
+    }
+    const vector = (s) => {
+      const v = new Map()
+      let sum = 0
+      for (const [w, n] of notes.get(s)) {
+        // a word in a third of the notes is grammar, not a subject
+        if (used.get(w) > notes.size * 0.3) continue
+        const x = (1 + Math.log(n)) * Math.log(notes.size / used.get(w))
+        v.set(w, x)
+        sum += x * x
+      }
+      return { v, size: Math.sqrt(sum) || 1 }
+    }
+    const seen = new Map()
+    const of = (s) => seen.get(s) || seen.set(s, vector(s)).get(s)
+    return (a, b) => {
+      const [x, y] = [of(a), of(b)]
+      let sum = 0
+      for (const [w, n] of x.v) sum += n * (y.v.get(w) || 0)
+      return sum / (x.size * y.size)
+    }
   }
 
   // Fisher-Yates, in place; rand is injectable so tests can pin the order
@@ -2543,6 +2621,7 @@
     const nav = document.createElement("nav")
     nav.className = "vb-nearby"
     nav.setAttribute("aria-label", label)
+    const shared = new Map(kin(data, me).map((k) => [k.slug, k.on]))
     for (const s of picks) {
       const room = s.includes("/") ? s.split("/")[0] : ""
       const a = document.createElement("a")
@@ -2565,6 +2644,7 @@
       )
       part("vb-card-title", data[s].title)
       part("vb-card-desc", plain(data[s].description))
+      if (shared.has(s)) part("vb-card-on", "both on " + shared.get(s))
       // a note's cover (cover.ts) heads its card, under the room's lintel
       const cover = data[s].cover
       if (cover) {

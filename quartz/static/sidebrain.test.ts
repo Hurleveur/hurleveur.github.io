@@ -152,7 +152,7 @@ test("seen-page tracking", async (t) => {
 test("a note's nearby doors", async (t) => {
   const src = js.slice(js.indexOf("function nearby"), js.indexOf("// canvas has no ellipsis"))
   const nearby = new Function(`${src}; return nearby`)() as (
-    data: Record<string, { links?: string[] }>,
+    data: Record<string, { links?: string[]; themes?: string[]; content?: string }>,
     me: string,
     max: number,
     rand?: () => number,
@@ -196,6 +196,65 @@ test("a note's nearby doors", async (t) => {
     assert.deepStrictEqual([...other].sort(), [...first].sort())
     // a backlink only fills what the links leave
     assert.ok(!nearby(many, "work/a", 3, () => 0).includes("friends/g"))
+  })
+
+  // notes that share a theme (scripts/themes.py) come between the note's own links and its backlinks,
+  // the closest text first
+  const about = (themes: string[], content = "", links: string[] = []) => ({
+    links,
+    themes,
+    content,
+  })
+  const themed = {
+    "library/a": about(["being heard", "habits"], "a negotiator listens to hostage takers"),
+    "library/near": about(["being heard"], "the negotiator listens, then asks"),
+    "library/next": about(["habits"], "a negotiator plans the morning"),
+    "library/far": about(["habits"], "running shoes"),
+    "work/far": about(["habits"], "writing code daily"),
+    "travel/back": { links: ["library/a"] },
+    "travel/alike": { links: [], content: "a negotiator listens to hostage takers" },
+    "friends/b": { links: [], content: "tea" },
+    "friends/c": { links: [], content: "rain" },
+    // a word a third of the notes use is dropped as grammar: these keep "negotiator" rare
+    ...Object.fromEntries([..."defghijklm"].map((c) => [`meaning/${c}`, { content: c.repeat(4) }])),
+  }
+
+  await t.test("a shared theme opens a door even past a full set of links", () => {
+    const full = {
+      ...themed,
+      "library/a": { ...themed["library/a"], links: ["friends/b", "friends/c", "library/far"] },
+    }
+    for (const rand of [() => 0, () => 0.5, () => 0.999]) {
+      const picks = nearby(full, "library/a", 3, rand)
+      assert.strictEqual(picks.length, 3)
+      assert.ok(picks.slice(0, 2).every((s) => full["library/a"].links.includes(s)))
+      assert.strictEqual(picks[2], "library/near")
+    }
+  })
+
+  await t.test("the closest text first, one door in another room, then backlinks", () => {
+    for (const rand of [() => 0, () => 0.5, () => 0.999]) {
+      const picks = nearby(themed, "library/a", 3, rand)
+      assert.deepStrictEqual(picks, ["library/near", "library/next", "work/far"])
+    }
+    const all = nearby(themed, "library/a", 9)
+    assert.ok(all.indexOf("travel/back") > all.indexOf("library/far"))
+    // the same words without a shared theme open nothing
+    assert.ok(!all.includes("travel/alike"))
+  })
+
+  await t.test("the reason is the rarest theme the two share, in any case", () => {
+    const kin = new Function(`${src}; return kin`)() as (
+      d: object,
+      me: string,
+    ) => { slug: string; on: string; score: number }[]
+    const two = { ...themed, "work/two": about(["Habits", "Being heard"]) }
+    const by = (s: string) => kin(two, "library/a").find((k) => k.slug === s)
+    assert.strictEqual(by("work/two")?.on, "being heard")
+    assert.strictEqual(by("work/two")?.score, 0) // no text: still a match, only the last one
+    assert.strictEqual(by("work/far")?.on, "habits")
+    assert.strictEqual(by("travel/back"), undefined)
+    assert.deepStrictEqual(kin(two, "friends/b"), [])
   })
 
   await t.test("a carved room walks on to its frieze neighbours, round the ring", () => {

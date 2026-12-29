@@ -14,6 +14,7 @@ type ContentDetails = {
     description?: string;
     cover?: string;
     coverBy?: string;
+    themes?: string[];
 };
 interface Options {
     enableSiteMap: boolean;
