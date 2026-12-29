@@ -409,6 +409,33 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
   object-fit: cover;
 }
 
+/* a row of doors stays low: a strip of the picture, two lines of title and of
+   text; beside a picture, a card without one fills the height with more text */
+.vb-nearby:not(.vb-cover-shelf) {
+  .vb-card-pic {
+    aspect-ratio: 5 / 2;
+    // the covers stand their subject on the floor, under the dome
+    object-position: 50% 80%;
+  }
+
+  .vb-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .vb-card-desc {
+    -webkit-line-clamp: 2;
+  }
+
+  @media all and not ($mobile) {
+    &:has(.vb-card-pic) .vb-card:not(.vb-card-has-pic) .vb-card-desc {
+      -webkit-line-clamp: 6;
+    }
+  }
+}
+
 /* a folder's notes with covers, as a shelf under the folder note's text
    (initCoverShelf); every card is in the same room, so the room line goes */
 .vb-cover-shelf {
