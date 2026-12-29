@@ -128,4 +128,18 @@ describe("Cover figure", () => {
     assert.equal(data.coverBy, undefined)
     assert.equal(draw({ cover: "[[gone.webp]]" }).fig, undefined)
   })
+
+  test("a book's front stands on its drawn cover and links to a public catalogue", () => {
+    const drawn = { cover: "[[c.webp]]", "cover-by": "Drawn by a local AI" }
+    const front = (fm: Record<string, unknown>) =>
+      draw({ ...drawn, ...fm }).fig!.children[1] as Element | undefined
+    assert.equal(front({}), undefined, "a film has no isbn13 key")
+    const known = front({ isbn13: 9780316556347, title: "Circe" })!
+    assert.equal(known.properties.href, "https://openlibrary.org/isbn/9780316556347")
+    assert.match(String((known.children[0] as Element).properties.src), /isbn\/9780316556347-L/)
+    const unknown = front({ isbn13: null, title: "Q & A", author: ["X", "Y"] })!
+    assert.equal(unknown.properties.href, "https://openlibrary.org/search?q=Q+%26+A")
+    assert.equal(unknown.children.length, 0, "the cloth cover alone")
+    assert.equal(front({ isbn13: null, "cover-by": "" }), undefined, "a photo is its own front")
+  })
 })

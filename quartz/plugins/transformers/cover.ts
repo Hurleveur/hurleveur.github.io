@@ -1,6 +1,7 @@
 import { Root, Element } from "hast"
 import { QuartzTransformerPlugin } from "../types"
 import { FilePath, FullSlug, resolveRelative, slugifyFilePath } from "../../util/path"
+import { bookFront } from "./bookFront"
 
 // A note's `cover:` frontmatter (the vault's TV template carries the key; scripts/covers.py
 // fills it) is its picture: drawn as a figure at the top of the page, and kept as
@@ -92,6 +93,9 @@ export const Cover: QuartzTransformerPlugin = () => ({
             },
           ],
         }
+        // a photo of the book is already its front: only a drawn scene gets the real one
+        const front = credit?.startsWith("Drawn") && bookFront(file.data.frontmatter, here)
+        if (front) figure.children.push(front)
         tree.children.unshift(figure)
       },
     ]
