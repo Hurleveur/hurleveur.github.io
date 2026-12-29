@@ -76,6 +76,13 @@ WALLS = {
 }
 # fmt: on
 WIDE, TALL = 336, 768  # each room is painted in a strip of the hall this wide, centred on its bays
+# four coffers of the dome, the top, right, bottom and left corners of the panel sunk in each: a rosette in each
+COFFERS = {
+    "pauseai": [(340,187),(371,213),(349,253),(309,222)],
+    "virusion": [(1045,180),(1081,214),(1036,247),(1017,205)],
+    "clippy": [(291,142),(323,173),(294,212),(260,177)],
+    "seneca": [(1093,132),(1129,167),(1098,205),(1067,161)],
+}
 VISITOR = [(687,630),(692,634),(692,641),(699,647),(700,672),(697,676),(695,706),(680,706),(679,676),(675,672),(676,647),(682,641),(682,634)]  # fmt: skip
 W, H = WIDE * K, TALL * K
 
@@ -148,6 +155,94 @@ def fitted(scene: Image.Image, quad) -> Image.Image:
     w, h = scene.size
     cw, ch = min(w, h * ratio), min(h, w / ratio)
     return scene.crop((int((w - cw) / 2), int((h - ch) / 2), int((w + cw) / 2), int((h + ch) / 2)))
+
+
+HALO = {"pauseai": (0.95, 0.42, 0.24), "virusion": (0.98, 0.82, 0.45), "clippy": (0.62, 0.8, 0.98), "seneca": (0.98, 0.82, 0.45)}
+
+
+def badge(name: str) -> Image.Image:
+    """The rosette, upright on a clear square 400 wide."""
+    im = Image.new("RGBA", (400, 400))
+    if name == "pauseai":
+        d = ImageDraw.Draw(im)
+        d.ellipse((72, 72, 328, 328), fill="#d93d1a")
+        for x in (151, 213):
+            d.rounded_rectangle((x, 142, x + 36, 258), 8, fill="#ffffff")
+    elif name == "clippy":
+        # the paperclip of the home page (content/index.md), its 64x104 drawing at 3x
+        at = lambda x, y: (104 + x * 3, 44 + y * 3)
+        arc = lambda cx, cy, r, a, b: [
+            (cx + r * np.cos(t), cy + r * np.sin(t)) for t in np.radians(np.linspace(a, b, 40))
+        ]
+        wire = [(18, 44), *arc(31, 74, 13, 180, 0), *arc(36, 34, 8, 0, -180), *arc(32.5, 68, 4.5, 180, 0), (37, 48)]
+        d = ImageDraw.Draw(im)
+        for colour, width in (("#5d7288", 27), ("#c3d2e2", 19)):
+            for a, b in zip(wire, wire[1:]):
+                d.line([at(*a), at(*b)], fill=colour, width=width)
+            for x, y in map(lambda p: at(*p), wire):
+                d.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=colour)
+        for x, turn in ((22, 1), (42, -1)):
+            (cx, cy), brow = at(x, 26), [at(x - 7, 13 - turn), at(x, 9), at(x + 7, 13 + turn)]
+            d.ellipse((cx - 32, cy - 32, cx + 32, cy + 32), fill="#ffffff", outline="#3c4c5c", width=7)
+            d.ellipse((cx - 6, cy - 6, cx + 18, cy + 18), fill="#1d2730")
+            d.line(brow, fill="#3c4c5c", width=11, joint="curve")
+    elif name == "seneca":
+        # a marble head drawn on the Tiiny ("Ancient Greek marble head of an old stoic philosopher, facing
+        # the viewer straight on, short thick curly hair, full curly beard ..."), cut out by hand;
+        # its shades are pushed apart, or the face is lost at this size
+        head = Image.open(HERE / "bays/seneca.webp").convert("RGBA")
+        head = head.resize((int(320 * head.width / head.height), 320), Image.LANCZOS)
+        px = np.asarray(head, float) / 255
+        tone = np.clip((px[..., :3] @ [0.3, 0.59, 0.11] - 0.3) / 0.5, 0, 1)[..., None] ** 1.3
+        px[..., :3] = np.array([0.33, 0.2, 0.11]) * (1 - tone) + np.array([1, 0.96, 0.87]) * tone
+        im.alpha_composite(Image.fromarray((px * 255).astype("uint8"), "RGBA"), ((400 - head.width) // 2, 40))
+    else:
+        saucer = Image.open(STATIC / "virusion/skin/soucoupe.png").convert("RGBA").resize((250, 220), Image.LANCZOS)
+        im.alpha_composite(saucer, (75, 90))
+    return im
+
+
+def rosette(name: str, hall: dict) -> str:
+    """Carves the rosette into the coffer of both halls, writes its lit picture, returns its BAYS row."""
+    quad = COFFERS[name]
+    cx, cy = (sum(c) / 4 for c in zip(*quad))
+    ox, oy = int(cx) - 56, int(cy) - 56
+    n = 112 * K
+    # the square's diagonals run along the coffer's, so the rosette leans with the dome yet stands upright
+    rows, out = [], []
+    for (u, v), (x, y) in zip([(200, 0), (400, 200), (200, 400), (0, 200)], quad):
+        x, y = (x - ox) * K, (y - oy) * K
+        rows += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]
+        out += [u, v]
+    c = np.linalg.solve(np.array(rows, float), np.array(out, float))
+    lit = badge(name).transform((n, n), Image.PERSPECTIVE, tuple(c), Image.BICUBIC)
+
+    # carved: a height taken from its shape and its shades, lit from the oculus above
+    a = np.asarray(lit, float) / 255
+    height = a[..., 3] * (0.55 + 0.45 * (a[..., :3] @ [0.3, 0.59, 0.11]))
+    height = np.asarray(Image.fromarray((height * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1.6)), float) / 255
+    gy, gx = np.gradient(height)
+    toward = np.array([688 - cx, 60 - cy]) / np.hypot(688 - cx, 60 - cy)
+    relief = np.clip(-(gx * toward[0] + gy * toward[1]) * 3.2, -0.45, 0.4)
+    relief = np.asarray(Image.fromarray(((relief + 0.5) * 255).astype("uint8")).resize((112, 112), Image.BOX), float) / 255 - 0.5
+    small = np.asarray(lit.resize((112, 112), Image.BOX), float) / 255
+    body, shades = small[..., 3:] * 0.9, small[..., :3] @ [0.3, 0.59, 0.11]
+    for h in hall.values():
+        coffer = h[oy : oy + 112, ox : ox + 112]
+        stone = np.median(coffer[40:72, 40:72], (0, 1)) * (0.7 + 0.5 * shades)[..., None]
+        coffer[:] = (coffer * (1 - body) + stone * body) * (1 + relief[..., None])
+
+    # lit: its colours, still catching the light of the carving, and a glow on the coffer round it
+    shade = 1 + np.asarray(Image.fromarray(((relief + 0.5) * 255).astype("uint8")).resize((n, n), Image.BICUBIC), float) / 255 - 0.5
+    rgb = np.clip(a[..., :3] * shade[..., None], 0, 1)
+    halo = np.asarray(lit.getchannel("A").filter(ImageFilter.GaussianBlur(9 * K)), float) / 255 * 0.75
+    warm = np.array(HALO[name])
+    alpha = a[..., 3] + (1 - a[..., 3]) * halo
+    rgb = (rgb * a[..., 3:] + warm * ((1 - a[..., 3]) * halo)[..., None]) / np.maximum(alpha, 0.004)[..., None]
+    im = Image.fromarray((np.dstack([np.clip(rgb, 0, 1), alpha]) * 255).round().astype("uint8"), "RGBA")
+    im.save(STATIC / f"bays/{name}.webp", "WEBP", quality=88, method=6)
+    points = [" ".join(f"{x:g},{y:g}" for x, y in quad)]
+    return f"    {name}: {{ box: [{ox}, {oy}, 112, 112], bays: {points} }},"
 
 
 def paint(room: str, polys: list, wall=None):
@@ -243,6 +338,8 @@ def main() -> None:
         im.save(STATIC / f"bays/{room}.webp", "WEBP", quality=82, method=6)
         points = [" ".join(f"{x:g},{y:g}" for x, y in p) for p in BAYS[room]]
         print(f"    {room}: {{ box: [{x0 + ox}, {y0}, {x1 - x0}, {y1 - y0}], bays: {points} }},")
+    for name in COFFERS:
+        print(rosette(name, hall))
     for n, a in hall.items():
         Image.fromarray((np.clip(a, 0, 1) * 255).round().astype("uint8")).save(STATIC / f"{n}.webp", "WEBP", quality=86, method=6)
 

@@ -83,8 +83,13 @@
     pollinate: { box: [488, 379, 103, 365], bays: ["517,400 526,403 540,404 566,403 565.5,450 565,500 564.5,550 564,584 562,587 562,594 518,594 518,587 514.5,583 515,550 516,500 517,450"] },
     chakras: { box: [630, 435, 117, 299], bays: ["656,480 658,471 663,464 670,459 679,455 687,453.5 693,461 702,470 709,479 715,488 721,500 721,550 721,590.5 655.5,590.5 656,550"] },
     compendium: { box: [786, 423, 106, 320], bays: ["812,484 823,477 833,466 841,452 845,442 863,440 864,470 865,500 866,550 867,583 863,586 863,594 815,594 815,587 813,583 812.5,550 812,500"] },
+    pauseai: { box: [286, 162, 112, 112], bays: ["340,187 371,213 349,253 309,222"] },
+    virusion: { box: [988, 155, 112, 112], bays: ["1045,180 1081,214 1036,247 1017,205"] },
+    clippy: { box: [236, 120, 112, 112], bays: ["291,142 323,173 294,212 260,177"] },
+    seneca: { box: [1040, 110, 112, 112], bays: ["1093,132 1129,167 1098,205 1067,161"] },
   }
-  // the three openings behind the brain lead to pages: where to, and what a hover says of them.
+  // the three openings behind the brain and the two rosettes in the dome's coffers lead to
+  // pages, not rooms: where to, and what a hover says of them.
   // `note` is the page's slug, whose own description is said and without which there is no door
   const DOORS = {
     pollinate: {
@@ -100,7 +105,35 @@
       say: "The Compendium: fifty plates of knowledge",
       tint: "#c9a24a",
     },
+    pauseai: {
+      href: "https://pauseai.be",
+      label: "PauseAI Belgium",
+      say: "PauseAI Belgium",
+      tint: "#d93d1a",
+      tab: true,
+    },
+    virusion: {
+      href: "/static/virusion/",
+      label: "Virusion, a browser game (in French)",
+      say: "Virusion: an old game of mine, in French",
+      tint: "#8d7a94",
+      tab: true, // its scripts only start in a page of their own
+    },
+    clippy: {
+      href: "https://youtu.be/2_Dtmpe9qaQ",
+      label: "It looks like you're building a memory palace. Need help?",
+      say: "It looks like you're building a memory palace. Need help?",
+      tint: "#7f9dbb",
+      tab: true,
+    },
+    seneca: {
+      href: "/alignment/on-the-shortness-of-time",
+      label: "On the shortness of time",
+      note: "alignment/on-the-shortness-of-time",
+      tint: "#c9a24a",
+    },
   }
+  const doorOf = (slug) => Object.keys(DOORS).find((k) => DOORS[k].href === "/" + slug) || null
   // whether a room is lit by what the highlight bus names: itself, or the chakras, which are all seven
   const lights = (lit, name) => lit === name || (lit === "chakras" && name.toLowerCase() in COLORS)
   // the rooms' own pictures are drawn like the covers, and say so the same way
@@ -356,9 +389,11 @@
   // highlight at SOFT_HL strength, so the rooms it is not on stay readable
   // instead of being pushed down the way a real hover pushes them.
   const SOFT_HL = 0.5
-  function hlEmit(folder, soft) {
+  // ev.door is the opening (DOORS) a hovered star's page has in the hall.
+  function hlEmit(folder, soft, door) {
     const ev = new CustomEvent("vb-folder-hl", { detail: folder })
     ev.soft = !!soft
+    ev.door = door || null
     window.dispatchEvent(ev)
   }
 
@@ -945,6 +980,7 @@
     // section under highlight (from a hovered star here or a frieze word).
     // side mode opens on the current note's own section, softly lit.
     let hlFolder = here && !local ? here.folder : null
+    let hlDoor = null
     // the highlight is a per-section strength, not a switch: each folder chases
     // 1 while it's the hovered one and 0 once it isn't, so crossing from one
     // room to the next fades the old one out under the new one instead of
@@ -1012,6 +1048,7 @@
     }
     const onHl = (e) => {
       hlFolder = e.detail
+      hlDoor = e.door
       hlAmp = e.soft ? SOFT_HL : 1
       if (reduceMotion) draw()
       wake()
@@ -1081,8 +1118,9 @@
       }
       // side mode falls back to the current note's own section rather than to
       // nothing, so the room you are in stays lit between hovers
-      const target = hf || idleHl
-      if (!local && target !== hlFolder) hlEmit(target, !hf)
+      const door = hovered ? doorOf(hovered.slug) : null
+      const target = door === "chakras" ? door : hf || idleHl
+      if (!local && (target !== hlFolder || door !== hlDoor)) hlEmit(target, !hf, door)
       // no animation loop to pick the ring up in reduced motion
       if (reduceMotion && hovered !== prevHover) draw()
       if (hovered) {
@@ -2114,20 +2152,27 @@
         // still counts as painted, so it takes the pointer.
         a.appendChild(rect(x, y, w, h)).setAttribute("fill", "transparent")
       }
-      for (const [key, { href, label, note }] of Object.entries(DOORS))
-        if (!note || data[note]) link(key, key, href, label).setAttribute("data-router-ignore", "")
+      for (const [key, { href, label, note, tab }] of Object.entries(DOORS)) {
+        if (note && !data[note]) continue
+        const a = link(key, key, href, label)
+        a.setAttribute("data-router-ignore", "")
+        if (tab) {
+          a.setAttribute("target", "_blank")
+          a.setAttribute("rel", "noopener")
+        }
+      }
       // the brain echoes back: hovering a section star lights its word — and
       // rides the same bus, so a star and its room name both raise the panel
       const onHl = (e) => {
         ;[...svg.querySelectorAll(".frieze-word"), ...views.children].forEach((w) => {
-          const on = lights(e.detail, w.dataset.folder)
+          const on = lights(e.detail, w.dataset.folder) || e.door === w.dataset.folder
           // the seven light one after another, root to crown
           const nth = e.detail === "chakras" && on ? folders.indexOf(w.dataset.folder) : 0
           w.style.setProperty("--late", Math.max(0, nth) * 0.09 + "s")
           w.classList.toggle("hl", on)
           w.classList.toggle("hl-soft", on && !!e.soft)
         })
-        showDesc(e.detail)
+        showDesc(e.door || e.detail)
       }
       window.addEventListener("vb-folder-hl", onHl)
       if (window.addCleanup) window.addCleanup(() => window.removeEventListener("vb-folder-hl", onHl))
