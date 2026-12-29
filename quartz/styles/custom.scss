@@ -131,7 +131,7 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
     // the gateway's height: half the column, never too low to see through
     --gate: max(50cqw, 17rem);
     container-type: inline-size;
-    padding-bottom: 1.4rem; // the picture's credit
+    padding-bottom: 0.4rem;
     text-align: center;
 
     &::before {
@@ -241,8 +241,12 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
       content: var(--view-by, "");
       position: absolute;
       right: 0;
-      bottom: -0.35rem;
-      color: var(--darkgray);
+      top: -0.6rem;
+      color: var(--dark);
+      text-shadow:
+        0 0 3px var(--light),
+        0 0 6px var(--light),
+        0 0 10px var(--light);
       font-size: 0.72rem;
       letter-spacing: 0.04em;
       opacity: 0;
@@ -260,15 +264,11 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
       }
     }
 
-    // over the video that hangs in front of the picture, not behind it
-    &:has(~ article > .markdown-rendered > .yt-top)::after {
-      bottom: 9.3rem;
-      // here it lies over the picture, not under it
-      color: var(--dark);
-      text-shadow:
-        0 0 3px var(--light),
-        0 0 6px var(--light),
-        0 0 10px var(--light);
+    // clear of the phone's top bar, over the breadcrumbs
+    @media all and ($mobile) {
+      &::after {
+        top: 0;
+      }
     }
   }
 }
@@ -721,6 +721,7 @@ figure.note-cover[data-by] {
    the title, comes to full strength under it, and dissolves into the page on every
    side. A photo or a poster has no hall to belong to and keeps its frame. */
 .center:has(article > .markdown-rendered > figure.note-cover[data-by^="Drawn"]) {
+  position: relative; // the credit hangs from it
   // how far the picture reaches up behind the title, and where in it the title ends
   --cover-rise: max(-9.5rem, -19%);
   --cover-title: 24%;
@@ -769,13 +770,27 @@ figure.note-cover[data-by] {
       mask-composite: intersect;
     }
 
-    // the foot has dissolved into the page: the credit is a line there, not a box
+    // the edge has dissolved into the page: the credit is a line there, not a box.
+    // It hangs from the column's top like on the pages without a cover, since a
+    // long title pushes the picture's own top down into the words
+    position: static;
+
     &::after {
-      right: 1.4rem;
-      bottom: -0.35rem;
+      right: 0;
+      top: 0.8rem;
+      bottom: auto;
+      z-index: 2;
       padding: 0;
       background: none;
-      color: var(--darkgray);
+      color: var(--dark);
+      text-shadow:
+        0 0 3px var(--light),
+        0 0 6px var(--light),
+        0 0 10px var(--light);
+
+      @media all and ($mobile) {
+        top: 0;
+      }
     }
   }
 }
