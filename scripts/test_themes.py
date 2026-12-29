@@ -97,6 +97,7 @@ with vault({"plain": PICK, "typed": PICK}) as w:
     w.note("typed", "publish: true\ntopics:\n  - Mine")
     w.note("private", "publish: false")
     w.note("unlisted", "publish: true\nunlisted: true")
+    w.note("plain.sync-conflict-20261228-102657-MJ2WAV5")
     w.note("quoted", 'publish: "true"')
     w.note("done", 'publish: true\nthemes:\n  - "his own"')
     w.note("short", body="two words")

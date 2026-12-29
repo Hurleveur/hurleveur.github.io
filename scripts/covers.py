@@ -200,23 +200,29 @@ def members(vault: Path, shelf: Path) -> list[Path]:
             continue
         if shelf.name in category_names(split_note(p.read_text(errors="replace"))[0].get("categories")):
             found.add(p)
-    return sorted(p for p in found if p.stem != shelf.name and "template" not in p.stem.lower())
+    return sorted(p for p in found if p.stem != shelf.name and "template" not in p.stem.lower()
+                  and ".sync-conflict-" not in p.stem)
 
 
-def write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str, mtime: float | None = None) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text)
+    if mtime is not None:
+        os.utime(tmp, (mtime, mtime))
     tmp.replace(path)
 
 
 def set_key(note: Path, key: str, value: str, raw: bool = False) -> None:
     """Write `key:` in the note's frontmatter, touching no other line. `raw` takes the value as YAML text."""
     line = (f"{key}:{value}" if value.startswith("\n") else f"{key}: {value}") if raw else f'{key}: "{value}"'
+    # the site dates a note by its file ("Edited", Recent Notes), and a job's write is no edit of the owner's;
+    # the one second is for rsync, which skips a file whose date and size are both unchanged
+    mtime = note.stat().st_mtime + 1
     text = note.read_text()
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not m:
         # a note written without properties (Obsidian lets it) gets a block of its own
-        write_atomic(note, f"---\n{line}\n---\n" + text)
+        write_atomic(note, f"---\n{line}\n---\n" + text, mtime)
         return
     lines = m.group(1).split("\n")
     for i, l in enumerate(lines):
@@ -229,7 +235,7 @@ def set_key(note: Path, key: str, value: str, raw: bool = False) -> None:
             break
     else:
         lines.append(line)
-    write_atomic(note, "---\n" + "\n".join(lines) + "\n---\n" + text[m.end():])
+    write_atomic(note, "---\n" + "\n".join(lines) + "\n---\n" + text[m.end():], mtime)
 
 
 def own_cover(fm: dict, file: str) -> bool:

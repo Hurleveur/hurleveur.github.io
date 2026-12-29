@@ -13,6 +13,8 @@ configuration:
     - templates
     - Templates
     - .obsidian
+    # the losing side of a Syncthing conflict keeps its note's `publish: true`
+    - "**/*.sync-conflict-*"
   theme:
     # the fonts plugin links the faces the site renders in; googleFonts here
     # would add a second render-blocking sheet for Cormorant, which nothing uses

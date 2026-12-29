@@ -95,7 +95,7 @@ def published(vault: Path) -> list[Path]:
         r = p.relative_to(vault)
         if len(r.parts) == 1 or r.parts[0] == "Templates" or any(x.startswith(".") for x in r.parts):
             continue
-        if p.stem != p.parent.name and "template" not in p.stem.lower() and is_public(split_note(p.read_text(errors="replace"))[0]):
+        if p.stem != p.parent.name and "template" not in p.stem.lower() and ".sync-conflict-" not in p.stem and is_public(split_note(p.read_text(errors="replace"))[0]):
             out.append(p)
     return out
 

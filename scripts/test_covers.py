@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory() as d:
     (v / ".trash").mkdir()
     notes = {
         "Library/Library.md": "", "Library/template_note.md": 'categories: ["[[Library]]"]',
+        "Library/Circe.sync-conflict-20261228-102657-MJ2WAV5.md": "publish: false",
         "Library/Circe.md": "publish: false", "Library/Sub/Deep.md": "",
         "Work/Hooked.md": 'categories:\n  - "[[Library]]"\npublish: true', "Work/Other.md": "",
         ".trash/Gone.md": 'categories: ["[[Library]]"]',
@@ -64,8 +65,13 @@ with tempfile.TemporaryDirectory() as d:
     # a note with no frontmatter at all gets a block, its text untouched
     bare = v / "Library/Bare.md"
     bare.write_text("As I stroll through the nights\n")
+    os.utime(bare, (1_700_000_000, 1_700_000_000))
     set_key(bare, "cover", "[[cover-bare.webp]]")
     assert bare.read_text() == '---\ncover: "[[cover-bare.webp]]"\n---\nAs I stroll through the nights\n', bare.read_text()
+    # the site dates a note by its file: a job's write is not an edit of the owner's
+    assert bare.stat().st_mtime == 1_700_000_001, bare.stat().st_mtime
+    set_key(bare, "cover", "[[cover-bore.webp]]")
+    assert bare.stat().st_mtime == 1_700_000_002, bare.stat().st_mtime
     bare.unlink()
 
     # a photo cover is kept; published notes come first; a finished cover is not drawn again
