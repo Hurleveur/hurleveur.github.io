@@ -899,6 +899,20 @@ figure.note-cover:has(> .book-front) {
   }
 }
 
+/* a film or series: the same box as a disc's black case, no pages at its side */
+.book-front.film-case {
+  --thick: clamp(0.5rem, 1.3vw, 0.9rem);
+
+  &::before {
+    background: linear-gradient(to right, #0b0c0e 0 6%, #23262b 8%, #17191d);
+    color: #e8e4da;
+  }
+
+  &::after {
+    background: linear-gradient(to right, #2c2f35, #0d0e10 30% 70%, #2c2f35);
+  }
+}
+
 .popover .book-front {
   display: none;
 }
@@ -1245,9 +1259,9 @@ h1.article-title {
   }
 }
 
-/* the colonnade between its side marks, what matters most first: PauseAI and
-   Pollinate Web on its left, the Human Knowledge Compendium and Virusion on
-   its right. Each mark is a fixed column so the bars stay centred whatever the captions say. */
+/* the colonnade between PauseAI and Pollinate Web. Each mark is a fixed column so
+   the bars stay centred whatever the captions say. On a phone the hall's openings are
+   off, so the Compendium and Virusion stand under them (.in-hall). */
 .palace-hero .colonnade-row {
   margin-top: 2.6rem;
   display: flex;
@@ -1271,11 +1285,9 @@ h1.article-title {
   }
 }
 
-/* four columns and the bars need about 800px: below that a side stacks its two */
-@media (max-width: 900px) {
-  .palace-hero .colonnade-row > aside {
-    flex-direction: column;
-    gap: 1.4rem;
+@media (min-width: 641px) {
+  .palace-hero .colonnade-row .in-hall {
+    display: none; /* the hall itself opens on these */
   }
 }
 
@@ -1283,6 +1295,11 @@ h1.article-title {
 @media (max-width: 640px) {
   .palace-hero .colonnade-row {
     gap: 0.8rem;
+
+    > aside {
+      flex-direction: column;
+      gap: 1.4rem;
+    }
 
     > aside > * {
       width: 6.5rem;

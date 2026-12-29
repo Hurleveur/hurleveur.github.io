@@ -40,6 +40,17 @@ publish: true
         <span class="mark-title">PauseAI</span>
         <span class="mark-sub">Belgium</span>
       </a>
+      <a class="compendium-orb in-hall" href="/knowledge-compendium" data-router-ignore title="Human Knowledge Compendium">
+        <img class="orb-day" src="/static/compendium-orb-day.webp" alt="" width="44" height="44" loading="lazy" />
+        <img class="orb-night" src="/static/compendium-orb.webp" alt="" width="44" height="44" loading="lazy" />
+        <span class="mark-title">Compendium</span>
+        <span class="mark-sub">fifty plates of knowledge</span>
+      </a>
+    </aside>
+    <div class="colonnade" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <aside class="compendium">
       <div class="world-mark">
         <a class="side-mark" href="/meaning/world-change/change-the-world" title="Pollinate Web: how to change the world">
           <img src="/static/bee-and-flower-logo.webp" alt="" width="242" height="144" loading="lazy" />
@@ -47,18 +58,7 @@ publish: true
         </a>
         <a class="mark-sub" href="https://dark-peace.nekoweb.org/" target="_blank" rel="noopener">drawn by DarkPeace</a>
       </div>
-    </aside>
-    <div class="colonnade" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <aside class="compendium">
-      <a class="compendium-orb" href="/knowledge-compendium" data-router-ignore title="Human Knowledge Compendium">
-        <img class="orb-day" src="/static/compendium-orb-day.webp" alt="" width="44" height="44" loading="lazy" />
-        <img class="orb-night" src="/static/compendium-orb.webp" alt="" width="44" height="44" loading="lazy" />
-        <span class="mark-title">Compendium</span>
-        <span class="mark-sub">fifty plates of knowledge</span>
-      </a>
-      <a class="side-mark virusion-mark" href="/static/virusion/" target="_blank" rel="noopener" title="Virusion, a browser game (in French)">
+      <a class="side-mark virusion-mark in-hall" href="/static/virusion/" target="_blank" rel="noopener" title="Virusion, a browser game (in French)">
         <img src="/static/virusion/skin/soucoupe.png" alt="" width="100" height="88" loading="lazy" />
         <span class="mark-title">Virusion</span>
         <span class="mark-sub">an old game of mine</span>

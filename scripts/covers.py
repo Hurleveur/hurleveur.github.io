@@ -85,10 +85,10 @@ def same_work(asked: str, found: str) -> bool:
     return bool(a and f) and (a <= f or f <= a or len(a & f) >= 2)
 
 
-def fetch(url: str) -> dict:
+def fetch(url: str, timeout: int = 20) -> dict:
     # a generic client name: the request carries a book title and nothing about its reader
     req = urllib.request.Request(url, headers={"User-Agent": "loci-covers/1.0"})
-    return json.load(urllib.request.urlopen(req, timeout=20))
+    return json.load(urllib.request.urlopen(req, timeout=timeout))
 
 
 def research(title: str) -> str:

@@ -12,8 +12,9 @@ film or series, an http `url` a clipping. Only these facts are ever written:
     book      author, pages, isbn, isbn13, year, publisher   (Open Library)
     screen    director, cast, runtime, year, imdbId, genre   (Wikidata)
     clipping  author, published                              (the link's own page)
-    front     link, front: where the book on a note's page leads and its picture
-              (quartz/plugins/transformers/bookFront.ts); every note with an `isbn13` key,
+    front     link, front: where the book or film case on a note's page leads and its picture
+              (quartz/plugins/transformers/bookFront.ts). A film or series with an `imdbId`:
+              its page and poster on TMDB. A book: every note with an `isbn13` key,
               guests included. `link` is Bookshop.org when that shop lists the book, else
               Wikipedia's page on the book, else on its author. Editions and pictures: Bookshop, Inventaire, Open Library's covers.
 
@@ -137,6 +138,9 @@ def choose(title: str, body: str, options: list[str], model: str | None, famous:
 def titled(asked: str, found: str) -> bool:
     """The book's main title is the note's, or holds it with one word more ("Qur'an" is not
     "What the Qur'an Meant"); the note may carry the subtitle too."""
+    asked, found = (re.sub(r"(?<=\d),(?=\d{3})", "", t) for t in (asked, found))
+    if (number := re.match(r"\d+", asked)) and number.group() not in words(found) | set(re.findall(r"\d+", found)):
+        return False  # "80,000 Hours" is not "The Hours"
     a, f = words(asked) - STOP, words(found.split(":")[0]) - STOP
     if len(a) <= 1:
         return a == f  # one word leaves no room: "Qur'an" is not "The Story of the Qur'an"
@@ -226,8 +230,8 @@ INVENTAIRE = "https://inventaire.io"
 
 def written_by(author: str, text: str) -> bool:
     """The first author's surname is in the text; a note with no real author has nothing to check."""
-    names = words(author.split(",")[0]) - {"anonymous", "god", "unknown"}
-    return not names or bool(names & words(text))
+    names = [w for w in re.findall(r"\w+", author.split(",")[0]) if words(w) - {"anonymous", "god", "unknown"}]
+    return not names or words(names[-1]) <= words(text)
 
 
 def editions(title: str, author: str, isbn: str) -> list[tuple[str, str]]:
@@ -263,16 +267,50 @@ def wikipedia(title: str, author: str) -> str | None:
                         srsearch=f"{title} {author.split(',')[0]}")["query"]["search"]
         for h in hits:
             page = f"https://{lang}.wikipedia.org/wiki/{q(h['title'].replace(' ', '_'))}"
-            if titled(title, h["title"]) and written_by(
-                    author, fetch(f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{q(h['title'].replace(' ', '_'), safe='')}").get("extract", "")):
-                return page
+            if titled(title, h["title"]):
+                summary = fetch(f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{q(h['title'].replace(' ', '_'), safe='')}")
+                if summary.get("type") != "disambiguation" and written_by(author, summary.get("extract", "")):
+                    return page
             # the search holds every word of the title, so this page of the author's name lists the book
             if author and words(h["title"]) == words(author.split(",")[0]):
                 about = about or page
     return about
 
 
+def by_imdb(imdb: str, props: str) -> dict:
+    hits = wikidata(action="query", list="search", srlimit=2, srsearch=f"haswbstatement:P345={imdb}")["query"]["search"]
+    if len(hits) != 1:
+        raise Unsure(f"Wikidata has {len(hits)} works with IMDb id {imdb}")
+    return wikidata(action="wbgetentities", ids=hits[0]["title"], props=props, languages="en|mul")["entities"][hits[0]["title"]]
+
+
+def screen_front(imdb: str) -> dict:
+    """The film's or series' page on TMDB, a catalogue its viewers write, and the poster that page shows."""
+    e = by_imdb(imdb, "claims|sitelinks|labels")
+    names = [words(l["value"]) for l in e.get("labels", {}).values()]
+    for prop, shelf in (("P4947", "movie"), ("P4983", "tv")):
+        for c in e.get("claims", {}).get(prop, [])[:3]:
+            link = f"https://www.themoviedb.org/{shelf}/{c['mainsnak']['datavalue']['value']}"
+            req = urllib.request.Request(link, headers={"User-Agent": "loci-props/1.0"})
+            try:
+                page = urllib.request.urlopen(req, timeout=20).read(2_000_000).decode("utf-8", "replace")
+            except urllib.error.HTTPError as err:
+                if err.code == 404:
+                    continue
+                raise
+            # Wikidata's id can be another work's: Helluva Boss carried a 1998 film's
+            called = re.search(r'property="og:title" content="([^"]+)"', page)
+            if not called or words(html.unescape(called.group(1))) not in names:
+                continue
+            poster = re.search(r'property="og:image" content="(https://media\.themoviedb\.org/t/p/w500/[^"]+)"', page)
+            return {"link": link, **({"front": poster.group(1)} if poster and pictured(poster.group(1)) else {})}
+    wiki = e.get("sitelinks", {}).get("enwiki", {}).get("title")
+    return {"link": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wiki.replace(' ', '_'))}"} if wiki else {}
+
+
 def front(title: str, fm: dict, body: str, model: str | None) -> dict:
+    if "isbn13" not in fm:
+        return screen_front(str(fm["imdbId"]).strip())
     author = fm.get("author")
     author = ", ".join(author) if isinstance(author, list) else str(author or "")
     isbn = str(fm.get("isbn13") or "").replace("-", "")
@@ -303,7 +341,7 @@ def ask(api: str, **params) -> dict:
     for attempt in range(4):
         time.sleep(1)
         try:
-            got = fetch(api + "?" + urllib.parse.urlencode({"format": "json", **params}))
+            got = fetch(api + "?" + urllib.parse.urlencode({"format": "json", **params}), timeout=60)  # Inventaire's search can take 30 s
             if "error" in got and "too busy" in str(got["error"].get("info", "")) and attempt < 3:
                 time.sleep(10)  # its search cluster sheds load for a while; a later try gets through
                 continue
@@ -393,10 +431,7 @@ def screen(title: str, fm: dict, body: str, model: str | None) -> dict:
     year = int(hint.group(1)) if hint else fm.get("year") if isinstance(fm.get("year"), int) else None
     if imdb := str(fm.get("imdbId") or "").strip():
         # the note already names its work: no search, no choice
-        hits = wikidata(action="query", list="search", srlimit=2, srsearch=f"haswbstatement:P345={imdb}")["query"]["search"]
-        if len(hits) != 1:
-            raise Unsure(f"Wikidata has {len(hits)} works with IMDb id {imdb}")
-        e = wikidata(action="wbgetentities", ids=hits[0]["title"], props="claims", languages="en")["entities"][hits[0]["title"]]
+        e = by_imdb(imdb, "claims")
         refs = claim_ids(e, "P57") + claim_ids(e, "P161")[:8] + claim_ids(e, "P136")
         return screen_fields(e, labels(list(dict.fromkeys(refs))) if refs else {})
     # the label search knows aliases ("Mister Robot"), the full-text one spelling slips ("helluvaboss")
@@ -498,7 +533,7 @@ def main() -> None:
             k, keys, fm, body = gaps(note, adds)
             if keys:
                 todo.append((note, k, keys, fm, body))
-            if "isbn13" in fm and (missing := [key for key in FRONT if empty(fm.get(key))]):
+            if ("isbn13" in fm or fm.get("imdbId")) and (missing := [key for key in FRONT if empty(fm.get(key))]):
                 todo.append((note, "front", missing, fm, body))
     if args.plan:
         for note, k, keys, _, _ in todo:
@@ -531,7 +566,7 @@ def main() -> None:
     ledger(args.vault, (
         f"## {datetime.date.today()} — Properties filled by the props job\n\n"
         f"* **Update (bulk, {len(changes)} notes)**: empty frontmatter keys filled from Open Library, Wikidata, Bookshop.org, "
-        f"Inventaire, Wikipedia or the clipping's own page by `loci/scripts/props.py`; a key that had a value is never touched, no other line "
+        f"Inventaire, TMDB, Wikipedia or the clipping's own page by `loci/scripts/props.py`; a key that had a value is never touched, no other line "
         f"changes.\n{lines}\n\n"
     ))
     for note, fill in changes:

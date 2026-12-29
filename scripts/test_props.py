@@ -26,6 +26,7 @@ assert kind({"url", "author"}, "https://youtu.be/x") == "clipping"
 assert kind({"url", "author"}, "#482 – Pavel Durov") is None  # a title typed where the link goes
 
 # a book's title must be the note's, not merely contain its one word
+assert titled("80000 hours", "80,000 Hours") and not titled("80000 hours", "The Hours")
 assert titled("Hooked", "Hooked: How to Build Habit-Forming Products")
 assert titled("The Art of Conversation A Guided Tour of a Neglected Pleasure", "The Art of Conversation")
 assert not titled("The Qur'an", "What the Qur'an Meant")
@@ -93,10 +94,23 @@ assert fronted({"isbn13": A1}, set(), [(A1, "https://inv/x")], covers=["inv/x"])
 assert fronted({"isbn13": None}, set(), wiki=None) == {}
 assert props.written_by("Chris Voss, Tahl Raz", "a book by Christopher Voss") and not props.written_by("Will Storr", "by Dan Ariely")
 assert props.written_by("Anonymous", "the holy book")
+assert not props.written_by("Mark Manson", "a film by Mark Smith"), "a first name is no author"
+
+# a film leads to its TMDB page, with the poster that page names; one TMDB lacks, to Wikipedia
+def filmed(claims: dict, name: str = "Fight Club") -> dict:
+    page = mock.Mock(read=lambda n: b'<meta property="og:title" content="Fight Club"><meta property="og:image" content="https://media.themoviedb.org/t/p/w500/x.jpg">')
+    with mock.patch.object(props, "by_imdb", lambda *a: {"claims": claims, "labels": {"en": {"value": name}}, "sitelinks": {"enwiki": {"title": "Fight Club"}}}), \
+            mock.patch.object(props.urllib.request, "urlopen", lambda *a, **k: page), mock.patch.object(props, "pictured", lambda u: True):
+        return props.front("Fight club", {"imdbId": "tt0137523"}, "", None)
+assert filmed({"P4947": [snak("550", "string")]}) == \
+    {"link": "https://www.themoviedb.org/movie/550", "front": "https://media.themoviedb.org/t/p/w500/x.jpg"}
+assert filmed({"P4983": [snak("1399", "string")]})["link"] == "https://www.themoviedb.org/tv/1399"
+assert "wikipedia" in filmed({"P4947": [snak("1", "string")]}, "Helluva Boss")["link"], "a wrong id is another film's page"
+assert filmed({}) == {"link": "https://en.wikipedia.org/wiki/Fight_Club"}
 
 # a site that asks for half an hour of quiet is asked once, not once a note
 calls = []
-def refuse(url):
+def refuse(url, timeout):
     calls.append(url)
     raise props.urllib.error.HTTPError(url, 429, "Too Many Requests", {"Retry-After": "1800"}, None)
 with mock.patch.object(props, "fetch", refuse), mock.patch.object(props.time, "sleep", lambda s: None):

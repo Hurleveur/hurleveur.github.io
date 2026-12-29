@@ -84,6 +84,8 @@ COFFERS = {
     "clippy": [(291,142),(323,173),(294,212),(260,177)],
     "seneca": [(1093,132),(1129,167),(1098,205),(1067,161)],
 }
+# the light from the oculus: the round opening and the shaft under it, down to the brain's crown
+LIGHT = [(585,72),(598,36),(636,10),(689,2),(742,10),(780,36),(794,72),(806,130),(824,198),(556,198),(572,130)]  # fmt: skip
 VISITOR = [(687,630),(692,634),(692,641),(699,647),(700,672),(697,676),(695,706),(680,706),(679,676),(675,672),(676,647),(682,641),(682,634)]  # fmt: skip
 W, H = WIDE * K, TALL * K
 
@@ -270,6 +272,36 @@ def paint(room: str, polys: list, wall=None):
     return view, np.clip(mask, 0, 1)
 
 
+def light() -> str:
+    """The oculus's light turned to gold, falling through the brain to the water; returns its BAYS row.
+    Nothing is painted in the halls: at rest the light is the hall's own."""
+    x0, w = 440, 500
+    yy, xx = np.mgrid[0:TALL, 0:w].astype(float)
+    xx += x0
+    # the shaft widens as it falls; its rays fan out from a point above the opening
+    half = 100 + np.clip(yy - 72, 0, None) * 0.27
+    off = np.abs(xx - 689) / half
+    shaft = np.clip((1.08 - off) / 0.3, 0, 1) * np.clip((yy - 40) / 70, 0, 1)
+    turn = np.arctan2(xx - 689, yy + 260)
+    rays = 0.72 + 0.16 * np.sin(turn * 61 + 0.6) + 0.12 * np.sin(turn * 137 + 2.1)
+    # full above the brain, a breath of it over the brain and the arch behind
+    fall = np.interp(yy, [0, 200, 270, 600, 650], [0.62, 0.55, 0.16, 0.1, 0])
+    a = shaft * rays * fall
+    d = np.hypot((xx - 689) / 104, (yy - 72) / 68)
+    a = np.maximum(a, np.clip((1.02 - d) / 0.12, 0, 1) * 0.6)  # the sky in the opening
+    a = np.maximum(a, np.exp(-((d / 1.25) ** 4)) * 0.4)  # and its rim
+    pool = np.exp(-(((xx - 689) / 120) ** 2) - ((yy - 648) / 20) ** 2) * 0.5
+    man = Image.new("L", (w, TALL))
+    ImageDraw.Draw(man).polygon([(x - x0, y) for x, y in VISITOR], fill=255)
+    a = np.maximum(a, pool) * (1 - np.asarray(man, float) / 255)
+    near = np.exp(-((d / 0.75) ** 2))[..., None]
+    rgb = np.array([1.0, 0.77, 0.36]) * (1 - near) + np.array([1.0, 0.9, 0.62]) * near
+    im = Image.fromarray((np.dstack([rgb, np.clip(a, 0, 1)]) * 255).round().astype("uint8"), "RGBA")
+    im.save(STATIC / "bays/light.webp", "WEBP", quality=88, method=6)
+    points = [" ".join(f"{x:g},{y:g}" for x, y in LIGHT)]
+    return f"    light: {{ box: [{x0}, 0, {w}, {TALL}], bays: {points} }},"
+
+
 def main() -> None:
     if unknown := set(sys.argv[1:]) - set(SCENES):
         raise SystemExit(f"no bay for: {', '.join(sorted(unknown))}")
@@ -341,6 +373,7 @@ def main() -> None:
         print(f"    {room}: {{ box: [{x0 + ox}, {y0}, {x1 - x0}, {y1 - y0}], bays: {points} }},")
     for name in COFFERS:
         print(rosette(name, hall))
+    print(light())
     for n, a in hall.items():
         Image.fromarray((np.clip(a, 0, 1) * 255).round().astype("uint8")).save(STATIC / f"{n}.webp", "WEBP", quality=86, method=6)
 

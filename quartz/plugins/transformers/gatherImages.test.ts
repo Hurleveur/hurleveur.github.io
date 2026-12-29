@@ -135,12 +135,15 @@ describe("Cover figure", () => {
     const drawn = { cover: "[[c.webp]]", "cover-by": "Drawn by a local AI" }
     const front = (fm: Record<string, unknown>) =>
       draw({ ...drawn, ...fm }).fig!.children[1] as Element | undefined
-    assert.equal(front({}), undefined, "a film has no isbn13 key")
+    assert.equal(front({}), undefined, "neither a book nor a film")
     const link = "https://bookshop.org/book/9780316556347"
     const known = front({ isbn13: null, title: "Circe", link, front: "https://a.b/c.jpg" })!
     assert.equal(known.properties.href, link)
     assert.equal(known.properties.title, "Circe, on Bookshop.org")
     assert.equal((known.children[0] as Element).properties.src, "https://a.b/c.jpg")
+    const film = front({ imdbId: "tt1", link: "https://www.themoviedb.org/movie/550" })!
+    assert.deepEqual(film.properties.className, ["book-front", "film-case"])
+    assert.match(String(film.properties.title), /on TMDB$/)
     const wiki = front({ isbn13: null, link: "https://fr.wikipedia.org/wiki/X" })!
     assert.match(String(wiki.properties.title), /on Wikipedia$/)
     for (const bad of [null, "", "javascript:alert(1)", "https://", "[[a note]]"]) {
