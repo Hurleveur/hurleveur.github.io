@@ -67,7 +67,8 @@
   // is always kept for kin when there is any, in another room if one has it. A
   // room carved in the frieze walks on to the rooms either side of it instead,
   // the hall a ring. data is the content index.
-  function nearby(data, me, max, rand = Math.random) {
+  // been(slug): a door the visitor has walked through goes behind the others of its own kind
+  function nearby(data, me, max, rand = Math.random, been = () => false) {
     // the frieze left to right, as CARVED places it
     const hall = ["alignment", "work", "travel", "friends", "shared", "library", "meaning"]
     const at = hall.findIndex((r) => me === r + "/index")
@@ -79,9 +80,12 @@
     const shelf = me.slice(0, me.lastIndexOf("/") + 1)
     const slugs = Object.keys(data)
     const ok = (s) => s !== me && s !== "index" && data[s] && !s.startsWith("tags/")
-    const shuffled = (list) => shuffle([...new Set(list.filter(ok))], rand)
+    const fresh = (list) => [...list].sort((a, b) => been(a) - been(b))
+    const shuffled = (list) => fresh(shuffle([...new Set(list.filter(ok))], rand))
     const links = shuffled(data[me]?.links || [])
-    const same = (data[me]?.kin || []).map(([s]) => s).filter((s) => ok(s) && !links.includes(s))
+    const same = fresh(
+      (data[me]?.kin || []).map(([s]) => s).filter((s) => ok(s) && !links.includes(s)),
+    )
     const lead = [...links.slice(0, same.length ? max - 1 : max), ...same].slice(0, max)
     const room = (s) => s.split("/")[0]
     if (same.length && lead.every((s) => room(s) === room(me))) {
@@ -141,6 +145,16 @@
     for (const [s, v] of Object.entries(data))
       if ((v.links || []).some((l) => fix(l) !== l)) data[s] = { ...v, links: v.links.map(fix) }
     return data
+  }
+
+  // why a door is there, and the thread the brain draws between the two notes:
+  // dashed for a shared idea, solid for a written link, none for a shelf-mate
+  function doorReason(data, me, s) {
+    const on = (data[me]?.kin || []).find(([k]) => k === s)?.[1]
+    if ((data[me]?.links || []).includes(s)) return { text: "linked in this note", thread: "link" }
+    if (on) return { text: "both on " + on, thread: "idea" }
+    if ((data[s]?.links || []).includes(me)) return { text: "links here", thread: "link" }
+    return { text: "from the same shelf", thread: "" }
   }
 
   // canvas has no ellipsis of its own — a title long enough to collide with
@@ -2592,14 +2606,18 @@
     } catch (e) {
       return
     }
-    const picks = data[me] ? nearby(data, me, 3) : []
+    const seen = loadSeen()
+    const been = (s) => seen.has(normSlug("/" + s))
+    const picks = data[me] ? nearby(data, me, 3, Math.random, been) : []
     if (!picks.length || !article.isConnected || article.dataset.vbShelf) return
-    article.after(doorCards(data, picks, me, "Nearby notes"))
+    // a room's doors are its two neighbours on the frieze, which "next room" already says
+    const why = isRoom("/" + me) ? null : (s) => doorReason(data, me, s)
+    article.after(doorCards(data, picks, me, "Nearby notes", why))
   }
 
   // the "Walk on" row: one card per slug, lintelled in its room's colour.
   // me is the page the reader stands on, which decides "next room"/"the room".
-  function doorCards(data, picks, me, label) {
+  function doorCards(data, picks, me, label, why) {
     const seen = loadSeen()
     // the index escapes its text (-&gt;); textContent below must get the characters
     const plain = (html) =>
@@ -2607,13 +2625,13 @@
     const nav = document.createElement("nav")
     nav.className = "vb-nearby"
     nav.setAttribute("aria-label", label)
-    const shared = new Map(data[me]?.kin || [])
     for (const s of picks) {
       const room = s.includes("/") ? s.split("/")[0] : ""
       const a = document.createElement("a")
       a.className = "vb-card"
       a.href = "/" + s.replace(/(^|\/)index$/, "$1")
-      a.classList.toggle("vb-card-seen", seen.has(normSlug("/" + s)))
+      const been = seen.has(normSlug("/" + s))
+      a.classList.toggle("vb-card-seen", been)
       if (room) a.style.setProperty("--room", folderColor(room))
       const part = (cls, text) => {
         const el = document.createElement("span")
@@ -2630,7 +2648,11 @@
       )
       part("vb-card-title", data[s].title)
       part("vb-card-desc", plain(data[s].description))
-      if (shared.has(s)) part("vb-card-on", "both on " + shared.get(s))
+      if (why) {
+        const { text, thread } = why(s)
+        part("vb-card-on" + (thread && " vb-thread-" + thread), text)
+      }
+      if (been) part("vb-card-been", "visited")
       // a note's cover (cover.ts) heads its card, under the room's lintel
       const cover = data[s].cover
       if (cover) {

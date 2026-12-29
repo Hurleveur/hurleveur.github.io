@@ -305,8 +305,33 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
     box-shadow: 0 6px 18px rgba(58, 55, 47, 0.12);
   }
 
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--room, #a8843c) 70%, var(--dark));
+    outline-offset: 3px;
+  }
+
+  /* a door already walked through is as easy to read as the others: its lintel
+     thins to an engraved double line, its picture turns to stone until it is
+     pointed at, and it says so */
   &.vb-card-seen {
-    opacity: 0.65;
+    border-top-style: double;
+
+    .vb-card-pic {
+      filter: grayscale(0.9) sepia(0.22);
+    }
+
+    &:hover .vb-card-pic,
+    &:focus-visible .vb-card-pic {
+      filter: none;
+    }
+  }
+
+  .vb-card-been {
+    font-family: var(--headerFont);
+    font-style: italic;
+    font-size: 0.95rem;
+    line-height: 1;
+    color: #6f6857;
   }
 
   .vb-card-room {
@@ -335,16 +360,48 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
     line-height: 1.45;
   }
 
-  /* why this door is here: the theme both notes carry, at the card's foot so
-     the row's reasons line up whatever the descriptions' lengths */
+  /* why this door is here, after the thread the brain draws between the two
+     notes: dashed for a shared idea, solid for a written link. Pointed at, the
+     thread runs out to the edge of the card */
   .vb-card-on {
-    margin-top: auto;
-    padding-top: 0.5rem;
+    display: flex;
+    gap: 0.45rem;
     font-family: var(--headerFont);
     font-style: italic;
-    font-size: 1rem;
+    font-size: 0.98rem;
     line-height: 1.25;
-    color: #6f6857;
+    color: #5f594a;
+
+    &.vb-thread-idea::before,
+    &.vb-thread-link::before {
+      content: "";
+      flex: none;
+      width: 1.15rem;
+      height: 0;
+      margin-top: 0.62em;
+      border-top: 2px solid var(--room, #a8843c);
+      transition:
+        width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &.vb-thread-idea::before {
+      border-top-style: dashed;
+    }
+  }
+
+  &:hover .vb-card-on::before,
+  &:focus-visible .vb-card-on::before {
+    width: 2.15rem;
+    margin-left: -1rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    .vb-card-pic,
+    .vb-card-on::before {
+      transition: none !important;
+    }
   }
 
   [saved-theme="dark"] & {
@@ -353,8 +410,13 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
     background: rgba(255, 255, 255, 0.03);
 
     .vb-card-room,
+    .vb-card-been,
     .vb-card-on {
       color: #a89f8a;
+    }
+
+    .vb-card-on::before {
+      border-top-color: color-mix(in srgb, var(--room, #a8843c) 65%, #ded6bf);
     }
   }
 }
@@ -409,30 +471,80 @@ $rooms: alignment, work, travel, friends, shared, library, meaning;
   object-fit: cover;
 }
 
-/* a row of doors stays low: a strip of the picture, two lines of title and of
-   text; beside a picture, a card without one fills the height with more text */
+/* a row of doors: the name on the lintel, the view under it, the reason at the
+   foot. The five rows (room, title, picture, text, reason) belong to the row of
+   cards, so titles, views and reasons line up from one door to the next. A note
+   without a picture shows its opening words there instead, set as an inscription. */
 .vb-nearby:not(.vb-cover-shelf) {
-  .vb-card-pic {
-    aspect-ratio: 5 / 2;
-    // the covers stand their subject on the floor, under the dome
-    object-position: 50% 80%;
+  row-gap: 0;
+
+  &::before,
+  .whoami-picks-head {
+    margin-bottom: 1rem;
+  }
+
+  .vb-card {
+    display: grid;
+    grid-row: span 5;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: subgrid;
+    gap: 0;
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem 0.75rem;
+  }
+
+  .vb-card-room {
+    grid-area: 1 / 1;
+    align-self: baseline;
+  }
+
+  .vb-card-been {
+    grid-area: 1 / 2;
+    align-self: baseline;
   }
 
   .vb-card-title {
+    grid-area: 2 / 1 / auto / -1;
+    align-self: start;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    margin: 0.2rem 0 0.6rem;
+  }
+
+  .vb-card-pic {
+    grid-area: 3 / 1 / auto / -1;
+    margin: 0 -1rem;
+    aspect-ratio: 11 / 4;
+    // the covers stand their subject on the floor, under the dome
+    object-position: 50% 80%;
+    transition: filter 0.35s ease;
   }
 
   .vb-card-desc {
+    grid-area: 4 / 1 / auto / -1;
+    align-self: start;
     -webkit-line-clamp: 2;
+    margin-top: 0.5rem;
   }
 
-  @media all and not ($mobile) {
-    &:has(.vb-card-pic) .vb-card:not(.vb-card-has-pic) .vb-card-desc {
-      -webkit-line-clamp: 6;
-    }
+  .vb-card:not(.vb-card-has-pic) .vb-card-desc {
+    grid-row: 3 / span 2;
+    -webkit-line-clamp: 5;
+    margin-top: 0;
+    font-family: var(--headerFont);
+    font-weight: 500;
+    font-size: 1.15rem;
+    line-height: 1.28;
+    hyphens: manual;
+    overflow-wrap: anywhere;
+  }
+
+  .vb-card-on {
+    grid-area: 5 / 1 / auto / -1;
+    align-self: end;
+    padding-top: 0.6rem;
   }
 }
 

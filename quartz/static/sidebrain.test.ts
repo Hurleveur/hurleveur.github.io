@@ -157,7 +157,13 @@ test("a note's nearby doors", async (t) => {
     me: string,
     max: number,
     rand?: () => number,
+    been?: (slug: string) => boolean,
   ) => string[]
+  const reason = new Function(`${src}; return doorReason`)() as (
+    data: object,
+    me: string,
+    slug: string,
+  ) => { text: string; thread: string }
   const data = {
     index: { links: ["work/a"] },
     "work/index": { links: [] },
@@ -250,6 +256,54 @@ test("a note's nearby doors", async (t) => {
       assert.ok(picks.slice(0, 2).every((s) => links.includes(s)))
       assert.strictEqual(picks[2], "library/near")
     }
+  })
+
+  await t.test("a door already walked through gives its place to one of the same kind", () => {
+    const site = matched(themed)
+    const been = (s: string) => s === "library/near"
+    // still two matches and one in another room; the seen one only returns when they run out
+    assert.deepStrictEqual(
+      nearby(site, "library/a", 3, () => 0, been),
+      ["library/third", "library/next", "work/far"],
+    )
+    // everything seen is the order nobody has seen
+    assert.deepStrictEqual(
+      nearby(
+        site,
+        "library/a",
+        3,
+        () => 0,
+        () => true,
+      ),
+      nearby(site, "library/a", 3, () => 0),
+    )
+    // a written link is not given up for a folder neighbour
+    const own = { "work/a": { links: ["travel/d"] }, "work/b": {}, "travel/d": {} }
+    assert.strictEqual(
+      nearby(
+        own,
+        "work/a",
+        3,
+        () => 0,
+        (s) => s === "travel/d",
+      )[0],
+      "travel/d",
+    )
+  })
+
+  await t.test("every door says why it is there, in the brain's own threads", () => {
+    const site = {
+      "library/a": { links: ["work/b"], kin: [["travel/c", "habits"]] },
+      "work/b": { links: ["library/a"] },
+      "travel/c": { links: ["library/a"] },
+      "friends/d": { links: ["library/a"] },
+      "library/e": { links: [] },
+    }
+    const why = (s: string) => reason(site, "library/a", s)
+    assert.deepStrictEqual(why("work/b"), { text: "linked in this note", thread: "link" })
+    assert.deepStrictEqual(why("travel/c"), { text: "both on habits", thread: "idea" })
+    assert.deepStrictEqual(why("friends/d"), { text: "links here", thread: "link" })
+    assert.deepStrictEqual(why("library/e"), { text: "from the same shelf", thread: "" })
   })
 
   await t.test("one door in another room, then backlinks", () => {
