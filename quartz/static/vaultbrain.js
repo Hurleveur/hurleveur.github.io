@@ -906,7 +906,7 @@
       })
     }
 
-    const GLIDE = 0.25
+    const GLIDE = 0.77, DAMP = 0.864
     function step() {
       nodes.forEach((n) => {
         const [hx, hy] = homeOf(n)
@@ -930,11 +930,12 @@
             n.vy += (dy / d2) * f
           }
         }
-        n.vx *= 0.92
-        n.vy *= 0.92
+        n.vx *= DAMP
+        n.vy *= DAMP
         // heat scales motion, not forces: the sky cools into an ever-slower drift.
-        // GLIDE sets how long the stars take to find their places: 1.5s here;
-        // under 1s read as a snap (0.4 and up), 3.5s as wandering (0.15)
+        // GLIDE and DAMP together set how long the stars take to find their
+        // places. To go s times faster on the same path: GLIDE * s², DAMP ^ s;
+        // GLIDE alone makes them overshoot. 0.25 with 0.92 read as 1.75x too slow
         n.x += n.vx * heat * GLIDE
         n.y += n.vy * heat * GLIDE
         // keep the cloud inside the canvas — in mini mode the box IS the
